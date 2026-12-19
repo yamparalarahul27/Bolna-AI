@@ -21,7 +21,8 @@ const assert = require("node:assert/strict");
       "Sales activity",
       "Financing",
     ]) {
-      await p.getByLabel("Column group").selectOption(name);
+      await p.getByRole("combobox", { name: "Column group" }).click();
+      await p.getByRole("option", { name: name, exact: true }).click();
       assert.ok((await p.locator("th").count()) >= 9);
     }
     await p.getByLabel("Search leads").fill("Pre-approved");
@@ -38,7 +39,8 @@ const assert = require("node:assert/strict");
     await p.getByRole("dialog").getByText("Pre-approved").first().waitFor();
     await p.keyboard.press("Escape");
     await p.setViewportSize({ width: 390, height: 844 });
-    await p.getByLabel("Column group").selectOption("Property");
+    await p.getByRole("combobox", { name: "Column group" }).click();
+    await p.getByRole("option", { name: "Property", exact: true }).click();
     assert.ok(
       await p.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

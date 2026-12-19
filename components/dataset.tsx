@@ -1,3 +1,10 @@
+import {
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from "@/components/ui/select";
 import { DownloadSimpleIcon } from "@phosphor-icons/react/DownloadSimple";
 import { contextGroups, type Lead } from "@/lib/leads";
 import { csv, leadRows } from "@/lib/export";
@@ -14,16 +21,22 @@ export function Dataset({
 }) {
   return (
     <div className="flex gap-2 items-center">
-      <select
-        className="rounded-md border bg-white text-sm h-9 px-2"
-        aria-label="Column group"
-        value={group}
-        onChange={(e) => change(e.target.value)}
-      >
-        {["Summary", ...Object.keys(contextGroups)].map((g) => (
-          <option key={g}>{g}</option>
-        ))}
-      </select>
+      <Select value={group} onValueChange={change}>
+        <SelectTrigger
+          size="sm"
+          aria-label="Column group"
+          className="w-40 font-medium"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {["Summary", ...Object.keys(contextGroups)].map((g) => (
+            <SelectItem value={g} key={g}>
+              {g}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       <Button
         size="sm"
         variant="outline"

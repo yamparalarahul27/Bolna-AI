@@ -1,3 +1,10 @@
+import {
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from "@/components/ui/select";
 import { PencilSimpleIcon } from "@phosphor-icons/react/PencilSimple";
 import { useState } from "react";
 
@@ -6,18 +13,20 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 
 export function readPersona(f: FormData) {
+  const optional = (key: string) =>
+    f.get(key) === "unset" ? undefined : f.get(key) || undefined;
   return persona.parse({
     occupation: String(f.get("occupation") || "").trim() || undefined,
     age: f.get("age") ? Number(f.get("age")) : undefined,
-    gender: f.get("gender") || undefined,
-    voice: f.get("voice") || undefined,
+    gender: optional("gender"),
+    voice: optional("voice"),
   });
 }
 export function PersonaFields({ value }: { value?: Persona }) {
   return (
     <>
-      <div className="grid grid-cols-[1fr_1.6fr_1.6fr] gap-2">
-        <label>
+      <div className="grid grid-cols-2 sm:grid-cols-[1fr_1.6fr_1.6fr] gap-2">
+        <label className="col-span-2 sm:col-span-1">
           Age
           <Input
             name="age"
@@ -29,20 +38,29 @@ export function PersonaFields({ value }: { value?: Persona }) {
           />
         </label>
         {(["gender", "voice"] as const).map((k) => (
-          <label key={k}>
-            {k === "gender" ? "Gender" : "Agent voice"}
-            <select
-              name={k}
-              aria-label={k === "gender" ? "Gender" : "Agent voice"}
-              defaultValue={value?.[k] || ""}
-              className="block mt-1.5 h-9 w-full rounded-md border bg-white px-1 text-sm"
-            >
-              <option value="">{k === "gender" ? "Unknown" : "Any"}</option>
-              {persona.shape[k].unwrap().options.map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
-          </label>
+          <div key={k} className="min-w-0 mb-4">
+            <label htmlFor={"persona-" + k} className="mb-1.5">
+              {k === "gender" ? "Gender" : "Agent voice"}
+            </label>
+            <Select name={k} defaultValue={value?.[k] || "unset"}>
+              <SelectTrigger
+                id={"persona-" + k}
+                className="w-full gap-1 px-2 font-normal"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="unset">
+                  {k === "gender" ? "Unknown" : "Any"}
+                </SelectItem>
+                {persona.shape[k].unwrap().options.map((v) => (
+                  <SelectItem key={v} value={v}>
+                    {v}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         ))}
       </div>
       <label>

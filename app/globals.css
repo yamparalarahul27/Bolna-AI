@@ -27,12 +27,10 @@
     -webkit-font-smoothing: antialiased;
   }
   button:not(:disabled),
-  select,
   summary {
     cursor: pointer;
   }
-  button:focus-visible,
-  select:focus-visible {
+  button:focus-visible {
     outline: 2px solid #0073ff;
     outline-offset: 2px;
   }
@@ -104,7 +102,6 @@ nav,
 nav button,
 .brand,
 .title,
-.mode,
 .metrics button,
 .metrics span,
 .sectionTitle,
@@ -165,21 +162,6 @@ nav [aria-current],
 .filters [aria-pressed="true"] {
   color: #0065df;
   background: #eaf3ff;
-}
-.mode {
-  position: relative;
-  gap: 8px;
-}
-.mode select {
-  appearance: none;
-  font-weight: 500;
-  padding: 8px 20px 8px 0;
-  font-size: 13px;
-}
-.mode svg {
-  position: absolute;
-  right: 0;
-  pointer-events: none;
 }
 .dot {
   width: 7px;

@@ -14,7 +14,13 @@ import { ClockIcon } from "@phosphor-icons/react/Clock";
 import { CaretRightIcon } from "@phosphor-icons/react/CaretRight";
 import { SignOutIcon } from "@phosphor-icons/react/SignOut";
 import { BuildingsIcon } from "@phosphor-icons/react/Buildings";
-import { CaretDownIcon } from "@phosphor-icons/react/CaretDown";
+import {
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from "@/components/ui/select";
 import { FireIcon } from "@phosphor-icons/react/Fire";
 import { useEffect, useState, useRef } from "react";
 
@@ -337,23 +343,28 @@ export default function Home() {
               <CodeIcon size={18} weight="bold" />
               API
             </Link>
-            <label className="mode">
-              <span
-                className={
-                  "dot " + (preview ? "demo" : sync === "Live" ? "" : "off")
-                }
-              />
-              <select
+            <Select value={mode} onValueChange={(m) => enter(m)}>
+              <SelectTrigger
                 aria-label="Workspace"
-                value={mode}
-                onChange={(e) => enter(e.target.value)}
+                size="sm"
+                className="gap-2 rounded-lg border-transparent px-2 text-[13px] font-medium shadow-none hover:bg-accent data-[state=open]:bg-accent"
               >
+                <span
+                  className={
+                    "dot shrink-0 " +
+                    (preview ? "demo" : sync === "Live" ? "" : "off")
+                  }
+                />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end" className="min-w-36">
                 {modes.map((m) => (
-                  <option key={m}>{m}</option>
+                  <SelectItem key={m} value={m}>
+                    {m}
+                  </SelectItem>
                 ))}
-              </select>
-              <CaretDownIcon size={14} />
-            </label>
+              </SelectContent>
+            </Select>
             {preview ? (
               <span className="avatar av4">RY</span>
             ) : (
