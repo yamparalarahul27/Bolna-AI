@@ -9,7 +9,7 @@ const assert = require("node:assert/strict");
     p.on("pageerror", (e) => errors.push(e.message));
     await p.goto(
       process.argv.includes("--hosted")
-        ? "https://bolna-crm-rahul27.vercel.app"
+        ? "https://bolna-crm.vercel.app"
         : "http://127.0.0.1:3000",
     );
     await p.getByText("Recent leads").waitFor();

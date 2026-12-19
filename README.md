@@ -1,12 +1,44 @@
 # Bolna CRM
 
-[Dashboard](https://bolna-crm-rahul27.vercel.app) · [Agent API](https://bolna-crm-rahul27.vercel.app/api) · [Aravindh setup](docs/ARAVINDH.md) · [Shakti QA](docs/SHAKTI.md)
+A real estate CRM that turns Bolna voice agent calls into buyer profiles, scheduled follow-ups and site visits. Sales reps can review the last conversation, see what the buyer needs and pick up where the agent left off.
 
-Demo uses fictional records stored in the current browser. Choose Sandbox for QA or Master for real agent events. Enter the team access code, distinct from the webhook secret. The app refreshes every two seconds in a visible tab. Follow-ups are manual tasks in Indian time. The Call button opens the phone dialer. The app does not place unattended calls, send messages or reserve calendar slots.
+[Open CRM](https://bolna-crm.vercel.app) · [Agent API](https://bolna-crm.vercel.app/api) · [Agent setup](docs/ARAVINDH.md) · [QA checklist](docs/SHAKTI.md)
+
+## Explore the demo
+
+Open **Leads** and select **Recordings** to hear a simulated call. Open a buyer to review their transcript, budget and next action. Use **Follow-ups** to reschedule, complete or cancel a task. Dates and times are shown in IST.
+
+The demo includes [500 buyer profiles and 1,250 calls](data/README.md). Switch the column group to explore buying needs, financing, sales activity or property details. Search across profiles and export the matching leads as a CSV.
+
+| Workspace | Purpose | Access |
+| --- | --- | --- |
+| Demo | Fictional leads and browser-local edits | Public |
+| Sandbox | Test an agent clone with sample contacts | QA or team access code |
+| Master | Receive calls from the live agent | Team access code |
+
+## Connect a Bolna agent
+
+1. Open the [Sandbox API guide](https://bolna-crm.vercel.app/api?workspace=sandbox) and select **Copy setup**. In Agent Studio, configure the webhook, Call Summary and seven extraction fields.
+2. Set the `X-Webhook-Secret` header to the private Sandbox secret. Each workspace has its own webhook secret, separate from the CRM sign-in code.
+3. Test a callback and an opt-out. Check the results in Sandbox before switching to the [Master configuration](https://bolna-crm.vercel.app/api).
+
+| Method | Master endpoint | Purpose |
+| --- | --- | --- |
+| POST | `https://bolna-crm.vercel.app/api/webhooks/bolna` | Receive call outcomes and update the buyer record |
+| POST | `https://bolna-crm.vercel.app/api/persona` | Look up buyer context before a call |
+
+Append `?workspace=sandbox` to either endpoint for QA. The dashboard refreshes every two seconds while visible. The completed trigger covers connected calls. Enable busy, no-answer, canceled and failed for missed attempts. Follow-ups are manual. The Call button opens the dialer.
 
 ## Local
 
-Use Node 22.17+ and npm ci. Set four independent random secrets in .env.local using the names below. Run npm run dev and open http://localhost:3000. Use npm test for receiver tests. Local data stays in .data unless a private BLOB_READ_WRITE_TOKEN is configured. Hosted events appear on the hosted dashboard.
+Use Node.js 22.17 or later. Create `.env.local` with four independent random secrets from the table below. Local data stays in `.data` unless a private Blob token is configured.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [localhost:3000](http://localhost:3000). Run `npm test` for receiver tests and `npm run dataset` to regenerate the sample files.
 
 | Variable | Use |
 | --- | --- |
@@ -29,12 +61,10 @@ console.log(r.status,await r.text())'
 
 Small demo teams only. One private JSON object per workspace, conditional writes, no automatic retention cleanup. Before storing real customer history at scale, add per-user access, retention controls and transactional storage. Phone numbers link repeat calls within a workspace. Calls without a usable number use execution ID. Retry events never dial. Use fictional contacts for demos.
 
-Built with [shadcn/ui](https://github.com/shadcn-ui/ui) and [TanStack Table](https://github.com/TanStack/table).
+Built with Next.js, [Phosphor](https://phosphoricons.com/), [shadcn/ui](https://github.com/shadcn-ui/ui) and [TanStack Table](https://github.com/TanStack/table).
 
 ## Demo data and scoring
 
 500 fictional buyers include 488 homes drawn from the [Bengaluru House Price Data on Kaggle](https://www.kaggle.com/datasets/amitabhajoy/bengaluru-house-price-data). The historical property examples supply area, location, configuration and price. Contacts, occupations, buyer preferences and outcomes are simulated. Three scripted conversations use synthetic speech generated with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M). These are not customer calls or conversion data.
 
 Score shows the agent's Lead_Temperature. Intent is a separate heuristic, not a probability. A visit earns 50, a callback 25 or WhatsApp interest 10, mutually exclusive. Aligned budget adds 30 and an explicit near-term timeline adds 20. Closed leads have zero. Missing evidence earns no points. Demographic fields and occupation never enter this calculation. Use the buyer's requested channel and respect opt-outs.
-
-[Download demo CSV files and read the field guide](data/README.md).

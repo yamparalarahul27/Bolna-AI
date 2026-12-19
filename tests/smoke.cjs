@@ -7,7 +7,7 @@ process.loadEnvFile(".env.local");
   try {
     const page = await browser.newPage();
     const base = process.argv.includes("--hosted")
-      ? "https://bolna-crm-rahul27.vercel.app"
+      ? "https://bolna-crm.vercel.app"
       : "http://127.0.0.1:3000";
     const errors = [];
     page.on("response", async (r) => {

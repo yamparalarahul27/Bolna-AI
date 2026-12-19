@@ -9,7 +9,7 @@ import { Button } from "./ui/button";
 import fields from "@/lib/extractions.json";
 import sample from "@/tests/lean.json";
 
-const base = "https://bolna-crm-rahul27.vercel.app/api";
+const base = "https://bolna-crm.vercel.app/api";
 const category = "Lead Qualification & Outcome";
 const schema = fields
   .map((f) =>

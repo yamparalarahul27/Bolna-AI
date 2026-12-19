@@ -10,7 +10,7 @@ const fields = require("../lib/extractions.json");
       reducedMotion: "reduce",
     });
     const base = process.argv.includes("--hosted")
-      ? "https://bolna-crm-rahul27.vercel.app"
+      ? "https://bolna-crm.vercel.app"
       : "http://127.0.0.1:3000";
     page.setDefaultTimeout(12000);
     await page.goto(base);
@@ -43,7 +43,7 @@ const fields = require("../lib/extractions.json");
     await page.getByText(/private Sandbox secret/).waitFor();
     assert.equal(
       await copy("Copy URL"),
-      "https://bolna-crm-rahul27.vercel.app/api/webhooks/bolna?workspace=sandbox",
+      "https://bolna-crm.vercel.app/api/webhooks/bolna?workspace=sandbox",
     );
     await page.setViewportSize({ width: 375, height: 812 });
     const fits = () =>

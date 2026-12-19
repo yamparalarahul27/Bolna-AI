@@ -18,7 +18,7 @@
     "url": "https://github.com/yamparalarahul27/Bolna-AI/issues"
   },
   "homepage": "https://github.com/yamparalarahul27/Bolna-AI#readme",
-  "description": "",
+  "description": "A real estate CRM that turns Bolna voice agent calls into buyer profiles, scheduled follow-ups and site visits.",
   "dependencies": {
     "@fontsource/allo": "^5.2.2",
     "@phosphor-icons/react": "^2.1.10",

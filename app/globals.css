@@ -130,18 +130,18 @@ th button,
   height: 64px;
 }
 .brand {
-  font-size: 23px;
+  font-size: 19px;
   font-weight: 690;
-  letter-spacing: -1.2px;
-  gap: 8px;
+  letter-spacing: -0.8px;
+  gap: 6px;
 }
 .brand span {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   color: #737b87;
   letter-spacing: 0;
   border-left: 1px solid #d8dde5;
-  padding-left: 12px;
+  padding-left: 9px;
   margin-left: 4px;
 }
 nav {

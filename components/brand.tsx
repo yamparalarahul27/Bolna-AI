@@ -1,10 +1,11 @@
 export function Brand() {
   return (
     <>
-      {" "}
       <svg
         viewBox="0 0 34 34"
-        width="32"
+        width="24"
+        height="24"
+        aria-hidden="true"
         fill="none"
         stroke="#0073ff"
         strokeWidth="3.8"

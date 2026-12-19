@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
     page.setDefaultTimeout(12000);
     await page.goto(
       process.argv.includes("--hosted")
-        ? "https://bolna-crm-rahul27.vercel.app"
+        ? "https://bolna-crm.vercel.app"
         : "http://127.0.0.1:3000",
     );
     await page.getByText("Recent leads").waitFor();

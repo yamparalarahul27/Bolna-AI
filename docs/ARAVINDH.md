@@ -1,7 +1,7 @@
 # Aravindh · Master setup
 
 1. In Agent Studio → Extractions, enable **Call Summary**.
-2. Set **Webhook URL** to `https://bolna-crm-rahul27.vercel.app/api/webhooks/bolna`.
+2. Set **Webhook URL** to `https://bolna-crm.vercel.app/api/webhooks/bolna`.
 3. Turn on **Add headers**. Set `X-Webhook-Secret` to the Master value sent privately by Rahul. No Bearer prefix.
 4. Set **Trigger on statuses** to **completed** per Lean PRD §5. Save agent. The CRM receives a POST after hangup. No Bolna API key is needed in the CRM.
 5. Add one category **Lead Qualification & Outcome**. Add these seven extractions. Save the new version. Check one sandbox callback and one opt-out before testing Master.
@@ -26,7 +26,7 @@ With completed only, a phone that never connects may produce no webhook. To trac
 
 ## Before an outbound call
 
-Use a trusted server to POST to `https://bolna-crm-rahul27.vercel.app/api/persona` with the same workspace header and JSON body below. For QA append `?workspace=sandbox`. Keep all secrets on the server.
+Use a trusted server to POST to `https://bolna-crm.vercel.app/api/persona` with the same workspace header and JSON body below. For QA append `?workspace=sandbox`. Keep all secrets on the server.
 
 ```json
 {"recipient_phone_number":"+910000000002"}
