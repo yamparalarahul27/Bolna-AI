@@ -327,6 +327,11 @@ export default function Home() {
             })}
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
+            {!preview && (
+              <span className="hidden 2xl:inline text-xs text-slate-600">
+                Property Developer
+              </span>
+            )}
             <SettingsLinks mode={mode} />
             <Select value={mode} onValueChange={(m) => enter(m)}>
               <SelectTrigger
@@ -582,7 +587,7 @@ export default function Home() {
           <DialogDescription>
             {popup === "Add lead"
               ? "Add a buyer to " + mode + "."
-              : "Use the team access code for the private CRM."}
+              : "Sign in with your Property Developer access code."}
           </DialogDescription>
           <form
             onSubmit={async (e) => {

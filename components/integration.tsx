@@ -25,7 +25,7 @@ export function Integration({ workspace }: { workspace: string }) {
   const suffix = workspace === "Sandbox" ? "?workspace=sandbox" : "";
   const url = "https://bolna-crm.vercel.app/api/webhooks/bolna" + suffix;
   function failed(e: unknown) {
-    if (e instanceof IntegrationError && e.status === 401) {
+    if (e instanceof IntegrationError && [401, 403].includes(e.status)) {
       setAgent(null);
       setStatus("login");
       return;
@@ -61,7 +61,11 @@ export function Integration({ workspace }: { workspace: string }) {
         const r = await fetch("/api/crm?workspace=" + workspace.toLowerCase(), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ kind: "login", code: data?.get("code") }),
+          body: JSON.stringify({
+            kind: "login",
+            role: "support",
+            code: data?.get("code"),
+          }),
         });
         if (!r.ok) throw Error("Check your workspace access code.");
         localStorage.setItem("bolna-mode", workspace);
@@ -120,6 +124,22 @@ export function Integration({ workspace }: { workspace: string }) {
             <WaveformIcon size={25} weight="bold" />
           </span>
           <h2>Bolna Voice AI</h2>
+          {status === "ready" && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={async () => {
+                await fetch("/api/crm", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ kind: "logout" }),
+                });
+                location.reload();
+              }}
+            >
+              Sign out of Support
+            </Button>
+          )}
           <span
             className={
               "ml-auto text-xs rounded-md px-2 py-1 " +
@@ -149,7 +169,7 @@ export function Integration({ workspace }: { workspace: string }) {
             }}
           >
             <label>
-              {workspace} access code
+              Bolna Support · {workspace} access code
               <Input
                 name="code"
                 type="password"
@@ -159,8 +179,12 @@ export function Integration({ workspace }: { workspace: string }) {
             </label>
             <Button disabled={busy}>Sign in</Button>
           </form>
-        ) : status === "loading" ? (
-          <p>Checking connection…</p>
+        ) : status !== "ready" ? (
+          <p>
+            {status === "loading"
+              ? "Checking connection…"
+              : "Connection unavailable"}
+          </p>
         ) : (
           <>
             {agent && !replace ? (
@@ -268,8 +292,8 @@ export function Integration({ workspace }: { workspace: string }) {
                   />
                 </label>
                 <p className="text-muted-foreground text-sm mb-4">
-                  The key is encrypted on the server. Everyone with {workspace}{" "}
-                  access can use this agent. Connecting does not place a call.
+                  Only Bolna Support can change this connection. Property
+                  developers can place calls.
                 </p>
                 <div className="flex gap-2">
                   <Button disabled={busy}>
@@ -303,53 +327,62 @@ export function Integration({ workspace }: { workspace: string }) {
       </section>
       <section className="panel p-5 sm:p-6 space-y-4">
         <h2>Call updates</h2>
-        {agent && (
-          <p className="text-sm text-muted-foreground">
-            {last
-              ? "Last webhook · " +
-                new Date(last).toLocaleString("en-IN", {
-                  timeZone: "Asia/Kolkata",
-                }) +
-                " IST"
-              : "No webhook recorded for this agent yet"}
-          </p>
+        {status !== "ready" ? (
+          <p>Sign in as Bolna Support to manage webhooks.</p>
+        ) : (
+          <>
+            {agent && (
+              <p className="text-sm text-muted-foreground">
+                {last
+                  ? "Last webhook · " +
+                    new Date(last).toLocaleString("en-IN", {
+                      timeZone: "Asia/Kolkata",
+                    }) +
+                    " IST"
+                  : "No webhook recorded for this agent yet"}
+              </p>
+            )}
+            <p>
+              In Bolna, open Agent Studio → Extractions. Enable Call Summary and
+              send all statuses to this webhook.
+            </p>
+            <code className="block bg-slate-50 text-xs break-all p-3 rounded-md">
+              {url}
+            </code>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                disabled={busy}
+                size="sm"
+                variant="outline"
+                onClick={() => run("url")}
+              >
+                <CopyIcon />
+                Copy URL
+              </Button>
+              <Button
+                disabled={busy || status !== "ready"}
+                size="sm"
+                variant="outline"
+                onClick={() => run("header")}
+              >
+                <CopyIcon />
+                Copy webhook secret
+              </Button>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Set the X-Webhook-Secret header in Bolna with the copied secret.
+              Keep the API key separate.
+            </p>
+            <div className="border-t pt-4">
+              <Link
+                className="text-blue-700 font-medium"
+                href={"/api" + suffix}
+              >
+                Agent brief and extraction fields →
+              </Link>
+            </div>
+          </>
         )}
-        <p>
-          In Bolna, open Agent Studio → Extractions. Enable Call Summary and
-          send all statuses to this webhook.
-        </p>
-        <code className="block bg-slate-50 text-xs break-all p-3 rounded-md">
-          {url}
-        </code>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            disabled={busy}
-            size="sm"
-            variant="outline"
-            onClick={() => run("url")}
-          >
-            <CopyIcon />
-            Copy URL
-          </Button>
-          <Button
-            disabled={busy || status !== "ready"}
-            size="sm"
-            variant="outline"
-            onClick={() => run("header")}
-          >
-            <CopyIcon />
-            Copy webhook secret
-          </Button>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          Set the X-Webhook-Secret header in Bolna with the copied secret. Keep
-          the API key separate.
-        </p>
-        <div className="border-t pt-4">
-          <Link className="text-blue-700 font-medium" href={"/api" + suffix}>
-            Agent brief and extraction fields →
-          </Link>
-        </div>
       </section>
     </div>
   );

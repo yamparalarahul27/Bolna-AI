@@ -117,6 +117,25 @@ export function callContext(l: Lead) {
   return {
     recipient_phone_number: l.phone,
     user_data: {
+      lead_name: l.name && l.name !== l.phone ? l.name : "there",
+      brochure_interest: project.name,
+      call_date_ist: new Intl.DateTimeFormat("en-IN", {
+        dateStyle: "full",
+        timeZone: "Asia/Kolkata",
+      }).format(new Date()),
+      buyer_context: JSON.stringify({
+        layout: l.config || undefined,
+        budget: l.budget || undefined,
+        location: l.location || undefined,
+        timeline: l.timeline || undefined,
+        language: l.language || undefined,
+        interest: last?.interest,
+        questions: last?.questions,
+        left_off: last?.leftOff,
+        next_action: last?.nextAction,
+        objection: l.objection || undefined,
+        follow_up: l.task.state === "Scheduled" ? l.task.due : undefined,
+      }),
       project_name: project.name,
       project_location: project.location,
       project_plans: project.plans,

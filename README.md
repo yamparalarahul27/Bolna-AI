@@ -26,6 +26,14 @@ Open **Calls** and select an agent. The counts reflect reported executions for t
 
 Use **Recordings → Listen** to see the call summary, transcript, status history and audio when available. Playback requires a recording URL accessible to the browser. **Bolna customer data** on the profile shows the current pre-call payload and the most recent successful lookup. The scheduling calendar and 24-hour picker save Indian time, regardless of the browser time zone. Saving a task does not start a call.
 
+## Access roles
+
+Sign in on the CRM workspace as **Property Developer** to manage prospects, place calls and review results. Use **Bolna Support** on Integrations to configure the connection and webhook. Switching roles replaces the current session. Support cannot browse the CRM lead list or dial through the CRM. The webhook secret is privileged and also authorizes individual persona lookups.
+
+Use independent random support codes in `BOLNA_SUPPORT_SECRET` and `SANDBOX_BOLNA_SUPPORT_SECRET`. Missing support codes disable setup. Existing CRM access codes are for developers. Enter Bolna credentials only on Integrations.
+
+The call sends the dialable number in `recipient_phone_number`, the name as `lead_name` and `name`, and the project as `brochure_interest` and `project_name`. The prompt can reference `{buyer_context}`, `{call_date_ist}` and the individual project fields. Brochure interest identifies the project and does not establish that the buyer viewed a brochure.
+
 ## Connect a Bolna agent
 
 1. Open [Integrations](https://bolna-crm.vercel.app/integrations?workspace=sandbox), choose the workspace and sign in. Enter the Agent ID and Bolna API key. Optionally enter a Bolna outbound number with its country code. **Verify and connect** checks access without dialing. Each workspace shares one connection among its signed-in users.

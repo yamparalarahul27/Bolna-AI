@@ -1,4 +1,4 @@
-import { valid, allowed } from "@/lib/access";
+import { valid, allowed, support } from "@/lib/access";
 import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
 import { persona, task, validDate, emptyTask, type Lead } from "@/lib/leads";
@@ -42,7 +42,13 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   if (body?.kind === "login" || body?.kind === "logout") {
     const login = body.kind === "login";
-    if (login && !valid(req, body.code))
+    if (
+      login &&
+      (typeof body.code !== "string" ||
+        !(body.role === "support"
+          ? support(req, body.code)
+          : valid(req, body.code)))
+    )
       return err("Incorrect access code.", 401);
     const res = NextResponse.json({ ok: true });
     res.cookies.set("crm", login ? body.code : "", {

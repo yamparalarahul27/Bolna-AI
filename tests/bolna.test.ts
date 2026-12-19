@@ -16,6 +16,7 @@ test("workspace credential vault, verification, call reservation, refresh and di
   delete process.env.BLOB_READ_WRITE_TOKEN;
   delete process.env.VERCEL;
   process.env.CRM_SECRET = "test-master";
+  process.env.SANDBOX_BOLNA_SUPPORT_SECRET = "test-support";
   process.env.SANDBOX_CRM_SECRET = "test-qa";
   const agentId = "12fcbe15-810c-4832-acc9-1e1380628b5d",
     key = "test-api-key-unique";
@@ -30,6 +31,8 @@ test("workspace credential vault, verification, call reservation, refresh and di
       return Response.json({ id: agentId, agent_name: "QA Agent" });
     if (u === "https://api.bolna.ai/call") {
       const payload = JSON.parse(String(options?.body));
+      assert.equal(payload.user_data.brochure_interest, "Mantri Energia");
+      assert.ok(payload.user_data.lead_name);
       assert.equal(payload.user_data.project_name, "Mantri Energia");
       assert.equal(payload.recipient_phone_number, phone);
       assert.equal(payload.agent_id, agentId);
@@ -51,7 +54,9 @@ test("workspace credential vault, verification, call reservation, refresh and di
   const send = async (
     body?: object,
     workspace = "sandbox",
-    code = "test-qa",
+    code = ["connect", "test", "disconnect"].includes((body as any)?.action)
+      ? "test-support"
+      : "test-qa",
   ) => {
     const req = new NextRequest(url.replace("sandbox", workspace), {
       method: body ? "POST" : "GET",
@@ -66,6 +71,12 @@ test("workspace credential vault, verification, call reservation, refresh and di
   try {
     assert.equal((await send(undefined, "master")).status, 401);
     assert.equal((await send(undefined, "sandbox", "wrong")).status, 401);
+    for (const action of ["connect", "header", "disconnect", "test"])
+      assert.equal((await send({ action }, "sandbox", "test-qa")).status, 403);
+    assert.equal(
+      (await send({ action: "call" }, "sandbox", "test-support")).status,
+      403,
+    );
     const result = await send({ action: "connect", agentId, key });
     assert.equal(result.status, 200);
     assert.ok(!readFileSync(".data/sandbox-bolna.json", "utf8").includes(key));

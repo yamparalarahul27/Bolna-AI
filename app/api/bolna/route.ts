@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { allowed } from "@/lib/access";
+import { allowed, support } from "@/lib/access";
 import { store, space } from "@/lib/store";
 import { activeCall, callContext, ingest } from "@/lib/leads";
 import {
@@ -26,8 +26,11 @@ async function handle(req: NextRequest) {
     )
   )
     return fail("Choose Master or Sandbox.");
-  if (!allowed(req)) return fail("Sign in to this workspace.", 401);
+  const admin = support(req);
+  if (!admin && !allowed(req)) return fail("Sign in to this workspace.", 401);
   if (req.method === "GET") {
+    if (!admin && req.nextUrl.searchParams.has("activity"))
+      return fail("Bolna Support access required.", 403);
     const agent = await connection(req);
     const lastWebhook =
       agent && req.nextUrl.searchParams.has("activity")
@@ -46,6 +49,10 @@ async function handle(req: NextRequest) {
   )
     return fail("Same-origin JSON required.", 403);
   const body = await req.json().catch(() => null);
+  if (admin && ["refresh", "call"].includes(body?.action))
+    return fail("Property Developer access required.", 403);
+  if (!admin && !["refresh", "call"].includes(body?.action))
+    return fail("Bolna Support access required.", 403);
   if (body?.action === "connect") {
     const parsed = credentials.safeParse(body);
     if (!parsed.success)
