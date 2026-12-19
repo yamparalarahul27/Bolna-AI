@@ -1,3 +1,4 @@
+import { LeadList } from "./lead-list";
 import { AiCall } from "./ai-call";
 import { Conversation, ProjectInfo } from "./conversation";
 import { ArrowLeftIcon } from "@phosphor-icons/react/ArrowLeft";
@@ -18,16 +19,9 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 
 import { Person, Score, fmt } from "./leads";
-export function Detail({
-  l,
-  close,
-  origin,
-  workspace,
-  callId,
-  save,
-  preview,
-  savePersona,
-}: {
+type DetailProps = {
+  leads: Lead[];
+  open: (lead: Lead) => void;
   l: Lead;
   close: () => void;
   origin: string;
@@ -36,24 +30,9 @@ export function Detail({
   save: (task: Task) => Promise<void>;
   preview: boolean;
   savePersona: (persona: Persona, updated: string) => Promise<void>;
-}) {
-  const [edit, set] = useState(false),
-    [error, warn] = useState(""),
-    [busy, wait] = useState(false);
-  const t = l.task;
-  const intent = readiness(l);
-  async function send(next: Task) {
-    wait(true);
-    warn("");
-    try {
-      await save(next);
-      set(false);
-    } catch (e) {
-      warn((e as Error).message);
-    } finally {
-      wait(false);
-    }
-  }
+};
+export function Detail(props: DetailProps) {
+  const { close, origin, leads, open, l } = props;
   useEffect(() => {
     const y = window.scrollY;
     window.scrollTo(0, 0);
@@ -72,9 +51,9 @@ export function Detail({
       window.removeEventListener("keydown", onKey);
       requestAnimationFrame(() => window.scrollTo(0, y));
     };
-  }, [l.id]);
+  }, []);
   return (
-    <main className="shell crm-page profile">
+    <main className="shell profile">
       <button
         className="flex gap-1 items-center text-sm text-muted-foreground hover:text-primary mb-4"
         onClick={close}
@@ -82,6 +61,41 @@ export function Detail({
         <ArrowLeftIcon />
         Back to {origin}
       </button>
+      <div className="grid items-start gap-5 md:grid-cols-[clamp(225px,20vw,310px)_minmax(0,1fr)]">
+        <LeadList leads={leads} active={l.id} open={open} />
+        <Buyer key={l.id} {...props} />
+      </div>
+    </main>
+  );
+}
+
+function Buyer({
+  l,
+  workspace,
+  callId,
+  save,
+  preview,
+  savePersona,
+}: DetailProps) {
+  const [edit, set] = useState(false),
+    [error, warn] = useState(""),
+    [busy, wait] = useState(false);
+  const t = l.task;
+  const intent = readiness(l);
+  async function send(next: Task) {
+    wait(true);
+    warn("");
+    try {
+      await save(next);
+      set(false);
+    } catch (e) {
+      warn((e as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <div className="min-w-0 crm-page">
       <div className="flex items-center gap-4 flex-wrap mb-5">
         <h1>
           <Person l={l} />
@@ -90,15 +104,15 @@ export function Detail({
         <span>{l.outcome}</span>
         <AiCall lead={l} workspace={workspace} />
       </div>
-      <div className="grid gap-5 items-start lg:grid-cols-[minmax(0,1.65fr)_minmax(380px,1fr)]">
-        <div className="contents lg:grid gap-5 min-w-0">
+      <div className="grid gap-5 items-start min-[1180px]:grid-cols-[minmax(0,1.65fr)_minmax(350px,1fr)]">
+        <div className="contents min-[1180px]:grid gap-5 min-w-0">
           <Conversation
             workspace={workspace}
             lead={l}
             preview={preview}
             initial={callId}
           />
-          <section className="panel p-5 space-y-4 order-2 lg:order-none">
+          <section className="panel p-5 space-y-4 order-2 min-[1180px]:order-none">
             <h2>Buyer preferences</h2>
             <dl className="grid grid-cols-2 sm:grid-cols-3 gap-4">
               {Object.entries({
@@ -121,7 +135,7 @@ export function Detail({
             <ContextDetails lead={l} />
           </section>
         </div>
-        <div className="contents lg:grid gap-5 min-w-0">
+        <div className="contents min-[1180px]:grid gap-5 min-w-0">
           <section className="task">
             <h3>
               <CalendarDotsIcon size={17} />
@@ -245,6 +259,6 @@ export function Detail({
           </section>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

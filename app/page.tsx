@@ -537,7 +537,8 @@ export default function Home() {
       )}
       {active && (
         <Detail
-          key={active.id}
+          leads={rows}
+          open={open}
           origin={view}
           callId={callId}
           l={active}
