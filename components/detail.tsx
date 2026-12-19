@@ -1,8 +1,12 @@
+import { PhoneIcon } from "@phosphor-icons/react/Phone";
+import { CalendarDotsIcon } from "@phosphor-icons/react/CalendarDots";
+import { CheckIcon } from "@phosphor-icons/react/Check";
+import { ClockIcon } from "@phosphor-icons/react/Clock";
 import { ContextDetails } from "./dataset";
 import { readiness } from "@/lib/leads";
 import { PersonaCard } from "./persona";
 import { useState } from "react";
-import { Phone, CalendarClock, Check, Clock3 } from "lucide-react";
+
 import type { Lead, Task, Persona } from "@/lib/leads";
 import { pending } from "@/lib/demo";
 import { Button } from "./ui/button";
@@ -51,7 +55,7 @@ export function Detail({
         </SheetDescription>
         <section className="task">
           <h3>
-            <CalendarClock size={17} />
+            <CalendarDotsIcon size={17} />
             Follow-up
           </h3>
           {l.outcome === "Do not contact" ? (
@@ -111,7 +115,7 @@ export function Detail({
               )}
               <div className="flex flex-wrap gap-2 mt-3">
                 <Button size="sm" onClick={() => set(true)}>
-                  <Clock3 />
+                  <ClockIcon />
                   {pending(l) && t.due ? "Reschedule" : "Schedule"}
                 </Button>
                 {pending(l) && (
@@ -122,7 +126,7 @@ export function Detail({
                       disabled={busy}
                       onClick={() => send({ ...t, state: "Completed" })}
                     >
-                      <Check />
+                      <CheckIcon />
                       Complete
                     </Button>
                     <Button
@@ -138,7 +142,7 @@ export function Detail({
                 {!preview && l.outcome !== "WhatsApp only" && l.phone && (
                   <Button size="sm" variant="outline" asChild>
                     <a href={"tel:" + l.phone}>
-                      <Phone />
+                      <PhoneIcon />
                       Call
                     </a>
                   </Button>

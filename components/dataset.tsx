@@ -1,4 +1,4 @@
-import { Download } from "lucide-react";
+import { DownloadSimpleIcon } from "@phosphor-icons/react/DownloadSimple";
 import { contextGroups, type Lead } from "@/lib/leads";
 import { csv, leadRows } from "@/lib/export";
 import { Button } from "./ui/button";
@@ -41,7 +41,7 @@ export function Dataset({
           setTimeout(() => URL.revokeObjectURL(url), 10000);
         }}
       >
-        <Download />
+        <DownloadSimpleIcon />
         CSV ({rows.length})
       </Button>
     </div>

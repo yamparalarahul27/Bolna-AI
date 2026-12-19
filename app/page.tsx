@@ -1,21 +1,20 @@
 "use client";
+import { SquaresFourIcon } from "@phosphor-icons/react/SquaresFour";
+import { UsersThreeIcon } from "@phosphor-icons/react/UsersThree";
+import { CalendarDotsIcon } from "@phosphor-icons/react/CalendarDots";
+import { MapPinIcon } from "@phosphor-icons/react/MapPin";
+import { PlusIcon } from "@phosphor-icons/react/Plus";
+import { ArrowRightIcon } from "@phosphor-icons/react/ArrowRight";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/MagnifyingGlass";
+import { PhoneCallIcon } from "@phosphor-icons/react/PhoneCall";
+import { ClockIcon } from "@phosphor-icons/react/Clock";
+import { CaretRightIcon } from "@phosphor-icons/react/CaretRight";
+import { SignOutIcon } from "@phosphor-icons/react/SignOut";
+import { BuildingsIcon } from "@phosphor-icons/react/Buildings";
+import { CaretDownIcon } from "@phosphor-icons/react/CaretDown";
+import { FireIcon } from "@phosphor-icons/react/Fire";
 import { useEffect, useState, useRef } from "react";
-import {
-  LayoutGrid,
-  UsersRound,
-  CalendarClock,
-  MapPin,
-  Plus,
-  ArrowRight,
-  Search,
-  PhoneCall,
-  Clock3,
-  ChevronRight,
-  LogOut,
-  Building2,
-  ChevronDown,
-  Flame,
-} from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -56,10 +55,10 @@ function loadDemo(): Lead[] {
   return [...result, ...byId.values()];
 }
 const pages = ["Overview", "Leads", "Follow-ups", "Site visits"];
-const nav = [LayoutGrid, UsersRound, CalendarClock, MapPin];
+const nav = [SquaresFourIcon, UsersThreeIcon, CalendarDotsIcon, MapPinIcon];
 const modes = ["Demo", "Sandbox", "Master"];
 const metrics = ["Total leads", "Hot leads", "Follow-ups", "Site visits"];
-const icons = [UsersRound, Flame, CalendarClock, Building2];
+const icons = [UsersThreeIcon, FireIcon, CalendarDotsIcon, BuildingsIcon];
 const tones = ["#0073ff", "#fe5f5f", "#ff7c17", "#55c336"];
 const groups = [
   "All",
@@ -336,7 +335,7 @@ export default function Home() {
                   aria-current={page === i ? "page" : undefined}
                   onClick={() => navigate(i)}
                 >
-                  <Icon size={16} />
+                  <Icon size={18} weight={page === i ? "fill" : "regular"} />
                   {label}
                 </button>
               );
@@ -358,7 +357,7 @@ export default function Home() {
                   <option key={m}>{m}</option>
                 ))}
               </select>
-              <ChevronDown size={14} />
+              <CaretDownIcon size={14} />
             </label>
             {preview ? (
               <span className="avatar av4">RY</span>
@@ -372,13 +371,13 @@ export default function Home() {
                   enter("Demo");
                 }}
               >
-                <LogOut />
+                <SignOutIcon />
               </Button>
             )}
           </div>
         </div>
       </header>
-      <main className="shell">
+      <main key={view} className="shell crm-page">
         <div className="title">
           <h1>{view}</h1>
           {sync === "Offline" && <span role="alert">Reconnecting</span>}
@@ -388,7 +387,7 @@ export default function Home() {
               pop("Add lead");
             }}
           >
-            <Plus />
+            <PlusIcon weight="bold" />
             Add lead
           </Button>
         </div>
@@ -405,7 +404,7 @@ export default function Home() {
                 >
                   <div>
                     <span>
-                      <Icon size={17} color={tones[i]} />
+                      <Icon weight="duotone" size={20} color={tones[i]} />
                       {label}
                     </span>
                     <b>{pools[i].length}</b>
@@ -422,7 +421,7 @@ export default function Home() {
               <div className="sectionTitle">
                 <h2>Recent leads</h2>
                 <button onClick={() => navigate(1)}>
-                  View all <ArrowRight />
+                  View all <ArrowRightIcon />
                 </button>
               </div>
             ) : (
@@ -447,7 +446,7 @@ export default function Home() {
                   <Dataset rows={list} group={groupName} change={changeGroup} />
                 )}
                 <div className="relative">
-                  <Search
+                  <MagnifyingGlassIcon
                     className="absolute left-3 top-2.5 text-gray-500"
                     size={16}
                   />
@@ -474,7 +473,7 @@ export default function Home() {
               <div className="sectionTitle">
                 <h2>Today’s follow-ups</h2>
                 <button onClick={() => navigate(2)}>
-                  View all <ArrowRight />
+                  View all <ArrowRightIcon />
                 </button>
               </div>
               {overdue.length > 0 && (
@@ -482,8 +481,8 @@ export default function Home() {
                   className="overdue"
                   onClick={() => navigate(2, "Overdue")}
                 >
-                  <Clock3 size={15} />
-                  {overdue.length} overdue <ChevronRight size={15} />
+                  <ClockIcon size={15} />
+                  {overdue.length} overdue <CaretRightIcon size={15} />
                 </button>
               )}
               <div className="timeline">
@@ -501,9 +500,9 @@ export default function Home() {
                     </time>
                     <span className="node">
                       {l.task.action.startsWith("Call") ? (
-                        <PhoneCall size={15} />
+                        <PhoneCallIcon size={15} />
                       ) : (
-                        <CalendarClock size={15} />
+                        <CalendarDotsIcon size={15} />
                       )}
                     </span>
                     <span>
@@ -521,7 +520,7 @@ export default function Home() {
                 onClick={() => navigate(2, "Unscheduled")}
               >
                 Unscheduled <b>{tasks.filter((l) => !l.task.due).length}</b>
-                <ChevronRight size={15} />
+                <CaretRightIcon size={15} />
               </button>
             </aside>
           )}

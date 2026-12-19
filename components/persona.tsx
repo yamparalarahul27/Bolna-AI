@@ -1,5 +1,6 @@
+import { PencilSimpleIcon } from "@phosphor-icons/react/PencilSimple";
 import { useState } from "react";
-import { Pencil } from "lucide-react";
+
 import { persona, type Persona, type Lead } from "@/lib/leads";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -73,7 +74,7 @@ export function PersonaCard({
         <h3>Buyer persona</h3>
         {!editing && lead.outcome !== "Do not contact" && (
           <Button variant="ghost" size="sm" onClick={() => edit(lead.updated)}>
-            <Pencil />
+            <PencilSimpleIcon />
             Edit persona
           </Button>
         )}

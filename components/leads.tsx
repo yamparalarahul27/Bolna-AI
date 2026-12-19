@@ -1,3 +1,12 @@
+import { WaveformIcon } from "@phosphor-icons/react/Waveform";
+import { ArrowDownIcon } from "@phosphor-icons/react/ArrowDown";
+import { ArrowUpIcon } from "@phosphor-icons/react/ArrowUp";
+import { CaretUpDownIcon } from "@phosphor-icons/react/CaretUpDown";
+import { CaretRightIcon } from "@phosphor-icons/react/CaretRight";
+import { FireIcon } from "@phosphor-icons/react/Fire";
+import { SunIcon } from "@phosphor-icons/react/Sun";
+import { SnowflakeIcon } from "@phosphor-icons/react/Snowflake";
+import { ClockIcon } from "@phosphor-icons/react/Clock";
 import { useState } from "react";
 import {
   getCoreRowModel,
@@ -7,17 +16,7 @@ import {
   type ColumnDef,
   type SortingState,
 } from "@tanstack/react-table";
-import {
-  AudioLines,
-  ArrowDown,
-  ArrowUp,
-  ChevronsUpDown,
-  ChevronRight,
-  Flame,
-  Sun,
-  Snowflake,
-  Clock3,
-} from "lucide-react";
+
 import { contextGroups, readiness, type Lead } from "@/lib/leads";
 import { pending, ist } from "@/lib/demo";
 import { Button } from "./ui/button";
@@ -55,16 +54,16 @@ export function Person({ l }: { l: Lead }) {
 export function Score({ value }: { value: string }) {
   const Icon =
     value === "Hot"
-      ? Flame
+      ? FireIcon
       : value === "Warm"
-        ? Sun
+        ? SunIcon
         : value === "Cold"
-          ? Snowflake
+          ? SnowflakeIcon
           : null;
   if (value === "Dead") return <span className="muted">Dead</span>;
   return Icon ? (
     <span className={"score " + value}>
-      <Icon size={13} />
+      <Icon weight="fill" size={14} />
       {value}
     </span>
   ) : (
@@ -168,7 +167,7 @@ export function Leads({
               (l.task.due && l.task.due < ist() ? "late" : "")
             }
           >
-            <Clock3 size={14} />
+            <ClockIcon size={14} />
             {fmt(l.task.due)}
           </span>
         ) : l.task.action ? (
@@ -209,7 +208,7 @@ export function Leads({
     cell: (c) => (
       <span className="muted inline-flex items-center gap-1">
         {c.row.original.calls[0]?.recording && (
-          <AudioLines
+          <WaveformIcon
             size={15}
             className="text-primary"
             aria-label="Recording available"
@@ -259,10 +258,10 @@ export function Leads({
               {table.getHeaderGroups()[0].headers.map((h) => {
                 const I =
                   h.column.getIsSorted() === "asc"
-                    ? ArrowUp
+                    ? ArrowUpIcon
                     : h.column.getIsSorted() === "desc"
-                      ? ArrowDown
-                      : ChevronsUpDown;
+                      ? ArrowDownIcon
+                      : CaretUpDownIcon;
                 return (
                   <th key={h.id}>
                     <button
@@ -299,7 +298,7 @@ export function Leads({
                   </td>
                 ))}
                 <td>
-                  <ChevronRight size={16} color="#9198a5" />
+                  <CaretRightIcon size={16} color="#9198a5" />
                 </td>
               </tr>
             ))}
