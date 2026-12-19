@@ -2,6 +2,39 @@ import { exampleContext, previousCalls } from "./examples";
 import homes from "./properties.json";
 import scripts from "./dialogues.json";
 import type { Lead } from "./leads";
+const conversations = [
+  {
+    interest: "A shorter commute to work inside Manyata Tech Park.",
+    questions:
+      "Do you have three bedroom plans?\nCan I visit tomorrow at eleven?",
+    leftOff:
+      "Aarav requested 11 am tomorrow. He is waiting for the meeting details.",
+    nextAction: "Verify the visit slot and send the meeting point.",
+    summary:
+      "Aarav works at Manyata and wants a 3 BHK. He asked to visit at 11 am tomorrow.",
+  },
+  {
+    interest: "The 2.5 BHK layout could give Priya a home office.",
+    questions:
+      "Does it fit a budget of ₹95 lakh?\nIs there a flexible payment plan?",
+    leftOff:
+      "Priya had to join a meeting. Pricing and payment terms are still open.",
+    nextAction:
+      "Call at 2:30 pm IST with a verified quote and payment options.",
+    summary:
+      "Priya is considering a 2.5 BHK for a home office. She requested a callback today.",
+  },
+  {
+    interest: "The children's play area.",
+    questions:
+      "What outdoor spaces do you have for children?\nCan you send the 3 BHK plan and check east-facing availability?",
+    leftOff:
+      "Karthik asked for the plan. East-facing inventory still needs verification.",
+    nextAction:
+      "Check availability with sales and send the layout at 4 pm IST.",
+    summary: "Karthik liked the play area and wants to see a 3 BHK layout.",
+  },
+];
 export const ist = (when = Date.now()) =>
   new Date(when + 19800000).toISOString().slice(0, 16);
 export const pending = (l: Lead) =>
@@ -12,7 +45,7 @@ export function demo(now = Date.now()): Lead[] {
   const people = [
     [
       "Aarav Mehta",
-      "Sarjapur Road",
+      "Thanisandra",
       "3 BHK",
       "1.65 Cr",
       "Hot",
@@ -23,25 +56,25 @@ export function demo(now = Date.now()): Lead[] {
     ],
     [
       "Priya Sharma",
-      "Whitefield",
-      "2 BHK",
+      "Thanisandra",
+      "2.5 BHK",
       "95 L",
       "Warm",
       "Callback requested",
       "14:30",
       "Call back",
-      "Discuss flexible payment plans",
+      "Verify the quote and payment options",
     ],
     [
       "Karthik Rao",
-      "Bellandur",
+      "Thanisandra",
       "3 BHK",
       "1.8 Cr",
       "Hot",
       "Interested",
       "16:00",
       "Send brochure",
-      "Share the east-facing floor plans",
+      "Check east-facing availability and send the 3 BHK plan",
     ],
     [
       "Sneha Kapoor",
@@ -222,7 +255,7 @@ export function demo(now = Date.now()): Lead[] {
         i === 1
           ? "Payment schedule"
           : i === 2
-            ? "Commute"
+            ? "East-facing availability"
             : i === 3
               ? "Over budget"
               : i < 12 || missed || outcome === "Visit booked"
@@ -252,16 +285,32 @@ export function demo(now = Date.now()): Lead[] {
         outcome,
         updated,
       );
+      const conversation = conversations[i];
+      if (conversation) {
+        context["Must have"] = [
+          "Short commute",
+          "Home office",
+          "Children’s play area",
+        ][i];
+        context["Next question"] = [
+          "Do you have the meeting point?",
+          "Would you like to review the quote now?",
+          "Did the layout meet your needs?",
+        ][i];
+        if (i === 0) context["Commute to"] = "Manyata Tech Park";
+      }
       if (context["Down payment status"])
         context["Existing sale needed"] =
           context["Down payment status"] === "Awaiting sale" ? "Yes" : "No";
       return {
         context,
-        note: action
-          ? [action, reason].filter(Boolean).join(" · ")
-          : visit
-            ? "Confirm visit details"
-            : undefined,
+        note:
+          conversation?.nextAction ||
+          (action
+            ? [action, reason].filter(Boolean).join(" · ")
+            : visit
+              ? "Confirm visit details"
+              : undefined),
         id: phone,
         persona: {
           occupation: [
@@ -297,8 +346,9 @@ export function demo(now = Date.now()): Lead[] {
         name,
         sqft: home?.sqft,
         language: missed ? "" : i % 3 === 0 && i > 2 ? "Hinglish" : "English",
-        fit:
-          amount >= (home?.lakhs ?? (config === "2 BHK" ? 115 : 158))
+        fit: clip
+          ? undefined
+          : amount >= (home?.lakhs ?? (config === "2 BHK" ? 115 : 158))
             ? "Aligned"
             : "Below range",
         location,
@@ -330,18 +380,25 @@ export function demo(now = Date.now()): Lead[] {
                     ? "no-answer"
                     : "completed",
             summary:
+              conversation?.summary ||
               reason ||
               (visit
                 ? "Confirmed a visit for a " + config + " in " + location + "."
                 : "No further contact requested."),
-            recording: clip ? "/audio/" + i + ".mp3" : undefined,
+            interest: conversation?.interest,
+            questions: conversation?.questions,
+            nextAction: conversation?.nextAction || action || undefined,
+            leftOff:
+              conversation?.leftOff ||
+              (!missed ? reason || undefined : undefined),
+            recording: clip ? "/audio/" + i + ".mp3?energia" : undefined,
             transcript: clip
               ? clip
                   .map((text, j) => (j % 2 ? name : "Ananya") + ": " + text)
                   .join("\n")
               : "",
             duration: clip
-              ? [21, 20, 23][i]
+              ? [27, 30, 27][i]
               : missed
                 ? 0
                 : 26 + ((i * 41) % 142),
@@ -364,6 +421,13 @@ export function loadDemo(): Lead[] {
   const result = saved.map((l) => {
     const source = byId.get(l.id);
     byId.delete(l.id);
+    if (
+      source?.calls[0]?.recording &&
+      l.calls[0]?.id === source.calls[0].id &&
+      l.calls[0].recording !== source.calls[0].recording
+    ) {
+      return { ...source, persona: l.persona ?? source.persona, task: l.task };
+    }
     if (
       !source ||
       l.context ||

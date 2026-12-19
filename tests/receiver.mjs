@@ -192,3 +192,25 @@ test("progress events, out-of-order delivery, late media and historical conversi
   });
   assert.equal(callMetrics([]).conversion, "N/A");
 });
+import energia from "../lib/energia-example.json" with { type: "json" };
+test("Energia context separates buyer needs from verified project facts and carries the last conversation", () => {
+  const rows = [];
+  ingest(rows, energia);
+  const l = rows[0];
+  l.location = "Whitefield";
+  assert.match(l.calls[0].questions, /metro/);
+  assert.match(l.calls[0].nextAction, /commute/);
+  ingest(rows, {
+    id: "later-missed",
+    user_number: energia.user_number,
+    status: "no-answer",
+  });
+  const data = callContext(rows[0]).user_data;
+  assert.equal(data.project_name, "Mantri Energia");
+  assert.match(data.project_location, /Manyata/);
+  assert.match(data.project_plans, /2\.5 BHK/);
+  assert.equal(data.preferred_location, "Whitefield");
+  assert.match(data.previous_interest, /shorter commute/);
+  assert.match(data.previous_stopping_point, /callback/);
+  assert.equal(rows[0].calls[0].questions, undefined);
+});

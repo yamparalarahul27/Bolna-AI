@@ -26,9 +26,10 @@
   {
     "name": "BHK_Preference",
     "kind": "Pre-defined",
-    "prompt": "Use the buyer's latest preference.",
+    "prompt": "Capture the buyer’s requested layout. Keep 2 BHK distinct from Energia’s 2.5 BHK. Never substitute a different layout.",
     "options": [
       "2BHK",
+      "2.5BHK",
       "3BHK",
       "Undecided",
       "Not_Mentioned"
@@ -37,7 +38,7 @@
   {
     "name": "Budget_Fit",
     "kind": "Pre-defined",
-    "prompt": "Compare the stated budget with the project starting price for the chosen unit. Never infer missing budgets.",
+    "prompt": "Use only a current price verified by the sales team. Without that price or a buyer budget, return Unknown.",
     "options": [
       "Aligned",
       "Below_Range",
@@ -60,6 +61,24 @@
     "name": "Next_Action_For_Human_Rep",
     "kind": "Free Text",
     "prompt": "One short action for sales. Respect a WhatsApp-only request or refusal. Never invent an appointment.",
+    "options": []
+  },
+  {
+    "name": "Interest_Trigger",
+    "kind": "Free Text",
+    "prompt": "What specifically sparked the buyer’s interest? Use their stated reaction. Never infer interest from a feature the agent mentioned. Return Unknown if absent.",
+    "options": []
+  },
+  {
+    "name": "Buyer_Questions",
+    "kind": "Free Text",
+    "prompt": "List the questions the buyer actually asked, including unresolved ones. Separate them with line breaks. Return Unknown if absent.",
+    "options": []
+  },
+  {
+    "name": "Conversation_Left_Off",
+    "kind": "Free Text",
+    "prompt": "Summarize the last point reached and what remains unresolved in one sentence. For an interruption, state the last confirmed topic. Return Unknown if unclear.",
     "options": []
   }
 ]

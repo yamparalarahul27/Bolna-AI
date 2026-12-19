@@ -19,7 +19,7 @@ import {
   SelectItem,
   SelectTrigger,
 } from "./ui/select";
-import { Sheet, SheetContent, SheetTitle, SheetDescription } from "./ui/sheet";
+
 import { Person } from "./leads";
 const stamp = (at: string) =>
   new Date(at).toLocaleString("en-IN", {
@@ -86,7 +86,7 @@ export function Recording({ call, preview }: { call: Call; preview: boolean }) {
       <small>{preview ? "Simulated call" : "Call recording"}</small>
       <audio
         aria-label="Call recording"
-        preload="none"
+        preload={preview ? "metadata" : "none"}
         controls
         src={call.recording}
         onError={() => fail(true)}
@@ -107,13 +107,12 @@ export function Calls({
 }: {
   rows: Lead[];
   preview: boolean;
-  open: (l: Lead) => void;
+  open: (l: Lead, callId: string) => void;
 }) {
   const [filter, choose] = useState("All"),
     [agent, setAgent] = useState("all"),
     [query, search] = useState(""),
-    [page, move] = useState(0),
-    [selected, select] = useState("");
+    [page, move] = useState(0);
   const all = rows
     .flatMap((l) =>
       l.calls.map((c, i) => ({
@@ -134,7 +133,18 @@ export function Calls({
   const scope = all.filter(
     ({ c, l }) =>
       (agent === "all" || agent === c.agent) &&
-      [l.name, l.phone, c.id, c.agent, c.outcome, c.summary]
+      [
+        l.name,
+        l.phone,
+        c.id,
+        c.agent,
+        c.outcome,
+        c.summary,
+        c.questions,
+        c.interest,
+        c.leftOff,
+        c.nextAction,
+      ]
         .join(" ")
         .toLowerCase()
         .includes(query.toLowerCase()),
@@ -154,8 +164,6 @@ export function Calls({
               : !activeCall(c) && c.status !== "completed"),
   );
   const index = Math.min(page, Math.max(0, Math.ceil(match.length / 20) - 1));
-  const current = all.find((x) => x.c.id === selected);
-  const c = current?.c;
   return (
     <>
       <section className="metrics">
@@ -289,9 +297,9 @@ export function Calls({
             </thead>
             <tbody>
               {match.slice(index * 20, (index + 1) * 20).map(({ c, l }) => (
-                <tr key={c.id} onClick={() => select(c.id)}>
+                <tr key={c.id} onClick={() => open(l, c.id)}>
                   <td>
-                    <button className="text-left" onClick={() => select(c.id)}>
+                    <button className="text-left">
                       <Person l={l} />
                     </button>
                   </td>
@@ -358,53 +366,6 @@ export function Calls({
           </Button>
         </div>
       </section>
-      {current && c && (
-        <Sheet open onOpenChange={() => select("")}>
-          <SheetContent className="w-full sm:max-w-[480px] overflow-y-auto p-6 gap-4">
-            <SheetTitle>
-              <Person l={current.l} />
-            </SheetTitle>
-            <SheetDescription>
-              {stamp(c.at)} IST · {c.duration}s · {c.outcome || label(c.status)}
-            </SheetDescription>
-            <section className="history">
-              <h3>{c.agent}</h3>
-              <p className="capitalize">
-                {(c.stages || [c.status]).map(label).join(" → ")}
-              </p>
-              {c.reason && <p>{label(c.reason)}</p>}
-              <p className="mb-3">{c.summary}</p>
-              <Recording call={c} preview={preview} />
-            </section>
-            <Button
-              variant="outline"
-              onClick={() => {
-                select("");
-                open(current.l);
-              }}
-            >
-              Open buyer
-            </Button>
-            {c.transcript && (
-              <section>
-                <h3>Transcript</h3>
-                <p className="mt-2 whitespace-pre-wrap leading-relaxed">
-                  {c.transcript}
-                </p>
-              </section>
-            )}
-            {c.context && Object.keys(c.context).length > 0 && (
-              <details>
-                <summary>Customer data reported by Bolna</summary>
-                <pre className="text-xs whitespace-pre-wrap break-all">
-                  {JSON.stringify(c.context, null, 2)}
-                </pre>
-              </details>
-            )}
-            <small className="break-all">Execution ID · {c.id}</small>
-          </SheetContent>
-        </Sheet>
-      )}
     </>
   );
 }

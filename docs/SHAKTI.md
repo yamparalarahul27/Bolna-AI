@@ -34,6 +34,10 @@ Use a fresh Demo session. Leads should show CSV (500). Change Summary to Financi
 
 ## Call activity and scheduling
 
-1. In Demo open Calls. Expect 78 bookings across 598 completed calls and 13.0% conversion. Try Recordings → Listen → Open buyer. Check transcript, playback and the Bolna customer data preview.
+1. In Demo open Calls. Expect 78 bookings across 598 completed calls and 13.0% conversion. Try Recordings → Listen. Check transcript, playback and the Bolna customer data preview.
 2. In Sandbox send ringing, in-progress and completed for one execution ID and test number. Verify one call row, the received stages and the resulting follow-up. A delayed recording for that ID should enrich the same row. Replays must leave totals unchanged.
 3. Reschedule using the calendar and hour and minute controls. Verify IST after reload. Clear the date and save to check Unscheduled. Confirm an opt-out disables follow-ups.
+
+## Energia profiles
+
+Open Priya Sharma in Demo. Her current call should show a home office, a budget question, a payment question and a callback. Switch to the earlier unanswered attempt. It must not inherit her conversation notes. Use Back to return to the same list. In Sandbox, send the [ten-field example](../lib/energia-example.json) with a fresh ID. Compare the profile with the next persona response. Buyer preferences must not overwrite Energia project details.

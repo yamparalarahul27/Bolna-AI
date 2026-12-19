@@ -48,12 +48,7 @@ const nav = [
   PhoneCallIcon,
 ];
 const modes = ["Demo", "Sandbox", "Master"];
-const metrics = [
-  "Total leads",
-  "Hot leads",
-  "Follow-ups",
-  "Site visits",
-];
+const metrics = ["Total leads", "Hot leads", "Follow-ups", "Site visits"];
 const icons = [UsersThreeIcon, FireIcon, CalendarDotsIcon, BuildingsIcon];
 const tones = ["#0073ff", "#fe5f5f", "#ff7c17", "#55c336"];
 const groups = [
@@ -142,6 +137,7 @@ export default function Home() {
     [filter, filterSet] = useState("All"),
     [groupName, changeGroup] = useState("Summary"),
     [search, searchSet] = useState(""),
+    [callId, setCallId] = useState<string>(),
     [selected, select] = useState(""),
     [popup, pop] = useState(""),
     [error, warn] = useState(""),
@@ -278,7 +274,13 @@ export default function Home() {
         l.timeline,
         l.task.action,
         l.visit,
-        ...l.calls.map((c) => c.summary),
+        ...l.calls.flatMap((c) => [
+          c.summary,
+          c.questions,
+          c.interest,
+          c.leftOff,
+          c.nextAction,
+        ]),
         l.location,
         l.config,
         l.outcome,
@@ -293,7 +295,10 @@ export default function Home() {
         .toLowerCase()
         .includes(search.toLowerCase()),
     );
-  const open = (l: Lead) => select(l.id);
+  const open = (l: Lead, id?: string) => {
+    setCallId(id);
+    select(l.id);
+  };
   const view = pages[page];
   const overview = page === 0;
   return (
@@ -370,7 +375,7 @@ export default function Home() {
           </div>
         </div>
       </header>
-      <main key={view} className="shell crm-page">
+      <main hidden={!!active} key={view} className="shell crm-page">
         <div className="title">
           <h1>{view}</h1>
           {sync === "Offline" && <span role="alert">Reconnecting</span>}
@@ -535,6 +540,8 @@ export default function Home() {
       {active && (
         <Detail
           key={active.id}
+          origin={view}
+          callId={callId}
           l={active}
           close={() => select("")}
           preview={preview}
@@ -604,6 +611,7 @@ export default function Home() {
               }
               try {
                 const persona = readPersona(new FormData(e.currentTarget));
+                values.name = values.name.trim() || phone;
                 const lead: Lead = {
                   persona,
                   id: phone,
@@ -652,12 +660,12 @@ export default function Home() {
                     {label}
                     <Input
                       name={name}
-                      required={i < 2}
+                      required={name === "phone"}
                       maxLength={40}
                       pattern={i === 0 ? ".*\\S.*" : undefined}
                       placeholder={
                         [
-                          "Full name",
+                          "Optional",
                           "+91",
                           "Neighbourhood",
                           "3 BHK",

@@ -692,3 +692,37 @@ table.wide-data[data-view="Leads"] :is(th, td):not(:first-child) {
     gap: 2px;
   }
 }
+.profile {
+  overflow-wrap: anywhere;
+}
+.profile h1 .person strong {
+  font-size: 24px;
+  letter-spacing: -0.03em;
+}
+.profile h1 .person small {
+  font-size: 14px;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+.profile h1 .avatar {
+  width: 48px;
+  height: 48px;
+  font-size: 16px;
+  letter-spacing: 0;
+}
+.profile .task {
+  border: 1px solid #deebff;
+  padding: 20px;
+}
+.profile details summary {
+  margin-top: 0;
+}
+@media (max-width: 620px) {
+  .brand img {
+    width: 44px;
+    height: 44px;
+  }
+  .profile .task {
+    padding: 14px;
+  }
+}

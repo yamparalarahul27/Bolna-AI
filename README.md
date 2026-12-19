@@ -16,15 +16,19 @@ The demo includes [500 buyer profiles and 1,250 calls](data/README.md). Switch t
 | Sandbox | Test an agent clone with sample contacts | QA or team access code |
 | Master | Receive calls from the live agent | Team access code |
 
+## Mantri Energia
+
+Add a buyer using their phone number. Open the buyer profile from a lead or call to see the call history, recording, questions, interest, stopping point and next action. The project brief comes from [Mantri Energia](https://www.mantri.in/residential/bangalore/mantri-energia). The buyer’s target location, budget and historical sample properties are separate from the development’s specifications. For agent configuration, use **API → Copy agent brief** and **Copy schema**.
+
 ## Review agent calls
 
 Open **Calls** and select an agent. The counts reflect reported executions for that agent and search. Conversion is the share of completed calls that booked a site visit. It counts bookings per call, including repeat buyers. Missed calls and active calls stay outside the denominator. Historical calls without recorded outcomes cannot contribute a confirmed booking.
 
-Use **Recordings → Listen** to see the call summary, transcript, status history and audio when available. Playback requires a recording URL accessible to the browser. **Open buyer → Bolna customer data** shows the current pre-call payload and the most recent successful lookup. The scheduling calendar and 24-hour picker save Indian time, regardless of the browser time zone. Saving a task does not start a call.
+Use **Recordings → Listen** to see the call summary, transcript, status history and audio when available. Playback requires a recording URL accessible to the browser. **Bolna customer data** on the profile shows the current pre-call payload and the most recent successful lookup. The scheduling calendar and 24-hour picker save Indian time, regardless of the browser time zone. Saving a task does not start a call.
 
 ## Connect a Bolna agent
 
-1. Open the [Sandbox API guide](https://bolna-crm.vercel.app/api?workspace=sandbox) and select **Copy setup**. In Agent Studio, configure the webhook, Call Summary and seven extraction fields.
+1. Open the [Sandbox API guide](https://bolna-crm.vercel.app/api?workspace=sandbox) and select **Copy setup**. In Agent Studio, configure the webhook, Call Summary and ten extraction fields.
 2. Set the `X-Webhook-Secret` header to the private Sandbox secret. Each workspace has its own webhook secret, separate from the CRM sign-in code.
 3. Test a callback and an opt-out. Check the results in Sandbox before switching to the [Master configuration](https://bolna-crm.vercel.app/api).
 

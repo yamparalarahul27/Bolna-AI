@@ -24,7 +24,7 @@ process.loadEnvFile(".env.local");
       a.pause();
     });
     await page.getByText("Transcript", { exact: true }).waitFor();
-    await button("Open buyer").click();
+    assert.equal(await page.getByRole("dialog").count(), 0);
     await page.getByText("Bolna customer data").click();
     await page.getByText("Demo preview").waitFor();
     await button("Schedule").click();
@@ -40,7 +40,7 @@ process.loadEnvFile(".env.local");
     await button("Follow-up date").click();
     await button("Clear date").click();
     assert.equal(await page.locator("input[name=due]").inputValue(), "");
-    await button("Close").click();
+    await button("Back to Calls").click();
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole("combobox", { name: "Workspace" }).click();
     await page.getByRole("option", { name: "Sandbox" }).click();
@@ -81,7 +81,12 @@ process.loadEnvFile(".env.local");
     await send("in-progress");
     await page.getByText("in progress", { exact: true }).waitFor();
     await send("completed", {
-      extracted_data: { Call_Outcome: "Site_Visit_Booked" },
+      extracted_data: {
+        Call_Outcome: "Site_Visit_Booked",
+        Interest_Trigger: "Workplace proximity",
+        Buyer_Questions: "Is there a gym?",
+        Conversation_Left_Off: "Awaiting the visit details.",
+      },
       conversation_duration: 45,
     });
     await send("completed", {
@@ -90,8 +95,10 @@ process.loadEnvFile(".env.local");
     });
     await page.getByText("100.0%").waitFor();
     await button("Listen").click();
+    await page.getByText("Transcript", { exact: true }).click();
     await page.getByText("QA test").waitFor();
-    await button("Open buyer").click();
+    await page.getByText("Workplace proximity", { exact: true }).waitFor();
+    assert.equal(await page.getByRole("dialog").count(), 0);
     await page.getByText("Bolna customer data").click();
     await page.getByText(/Last lookup/).waitFor();
     console.log(

@@ -36,7 +36,7 @@ const assert = require("node:assert/strict");
     assert.equal(text.split("Pre-approved").length - 1, n);
     await p.locator("tbody button").first().click();
     await p.locator("summary").filter({ hasText: "Financing" }).click();
-    await p.getByRole("dialog").getByText("Pre-approved").first().waitFor();
+    await p.getByRole("main").getByText("Pre-approved").first().waitFor();
     await p.keyboard.press("Escape");
     await p.setViewportSize({ width: 390, height: 844 });
     await p.getByRole("combobox", { name: "Column group" }).click();
@@ -50,7 +50,7 @@ const assert = require("node:assert/strict");
     console.log(
       "500 leads, four views, filtered CSV",
       n,
-      "rows, drawer and mobile passed",
+      "rows, profile and mobile passed",
     );
   } finally {
     await b.close();

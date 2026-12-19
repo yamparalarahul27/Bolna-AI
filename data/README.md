@@ -1,6 +1,6 @@
 # Bengaluru CRM sample
 
-[Leads](leads.csv) contains 500 fictional buyers and 75 columns. [Calls](calls.csv) contains 1,250 synthetic attempts. Join on Lead ID. Import Phone and Lead ID as text to preserve the plus sign. These are test numbers. Do not upload them to an outbound calling campaign.
+[Leads](leads.csv) contains 500 fictional buyers and 75 columns. [Calls](calls.csv) contains 1,250 synthetic attempts with per-call interest, questions, stopping point and next action where captured. Join on Lead ID. Import Phone and Lead ID as text to preserve the plus sign. These are test numbers. Do not upload them to an outbound calling campaign.
 
 The files use a fixed reference time of 19 December 2026 at noon IST. The CRM generates dates relative to the first demo session. Use Leads → CSV for the current filtered records. Changing the column group changes the screen, and CSV retains all 75 fields.
 

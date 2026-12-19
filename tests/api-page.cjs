@@ -34,9 +34,10 @@ const fields = require("../lib/extractions.json");
     };
     const setup = await copy("Copy setup");
     assert.ok(!setup.includes("?workspace=sandbox"));
-    assert.equal(fields.length, 7);
+    assert.equal(fields.length, 10);
     for (const f of fields) assert.ok(setup.includes(f.name));
     assert.ok(setup.includes("X-Webhook-Secret"));
+    assert.ok(setup.includes("Mantri Energia") && setup.includes("2.5BHK"));
     if (!process.argv.includes("--hosted"))
       await page.screenshot({ path: "/tmp/bapi.png" });
     await page.getByRole("link", { name: "Sandbox", exact: true }).click();

@@ -4,7 +4,7 @@ import "@fontsource/allo/600.css";
 import "@fontsource/allo/700.css";
 import "./globals.css";
 export const metadata = {
-  title: "Bolna CRM",
+  title: "Mantri Energia | Bolna CRM",
   description:
     "A real estate CRM that turns Bolna voice agent calls into buyer profiles, scheduled follow-ups and site visits.",
   robots: { index: false, follow: false },

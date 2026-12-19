@@ -6,8 +6,9 @@ import { PlugsConnectedIcon } from "@phosphor-icons/react/PlugsConnected";
 import { CodeIcon } from "@phosphor-icons/react/Code";
 import { PhoneCallIcon } from "@phosphor-icons/react/PhoneCall";
 import { Button } from "./ui/button";
+import { agentBrief, project } from "@/lib/leads";
 import fields from "@/lib/extractions.json";
-import sample from "@/tests/lean.json";
+import sample from "@/lib/energia-example.json";
 
 const base = "https://bolna-crm.vercel.app/api";
 const category = "Lead Qualification & Outcome";
@@ -73,7 +74,7 @@ export function ApiGuide({ sandbox }: { sandbox: boolean }) {
     base + suffix,
     "Agent Studio → Extractions",
     "Call Summary on",
-    "Trigger on completed for the seven fields. For live activity and missed attempts, leave Trigger on statuses empty to receive all events.",
+    "Trigger on completed for final results. For live activity and missed attempts, leave Trigger on statuses empty to receive all events.",
     "Webhook URL",
     webhook,
     "Header name",
@@ -81,6 +82,12 @@ export function ApiGuide({ sandbox }: { sandbox: boolean }) {
     "Use the private " +
       workspace +
       " secret from Rahul as the header value. No Bearer prefix.",
+    "Agent instructions",
+    agentBrief,
+    project.url,
+    "Before dialing, POST recipient_phone_number to " +
+      persona +
+      " with the same private header. Include the returned user_data in the Bolna call.",
     "Category",
     category,
     "",
@@ -159,9 +166,26 @@ export function ApiGuide({ sandbox }: { sandbox: boolean }) {
               {JSON.stringify({ recipient_phone_number: sample.user_number })}
             </code>
             <p className="text-muted-foreground">
-              Optional. Use the same header from your server. Pass the returned
-              user_data to Bolna before dialing. Stop on any non-200 response.
+              Use the same header from your server. Pass the returned user_data
+              to Bolna before dialing. Stop on any non-200 response.
             </p>
+          </section>
+          <section className="panel p-4 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <h2>{project.name}</h2>
+              <Copy label="Copy agent brief" value={agentBrief} />
+            </div>
+            <p className="whitespace-pre-line text-sm leading-relaxed">
+              {agentBrief}
+            </p>
+            <a
+              href={project.url}
+              target="_blank"
+              rel="noreferrer"
+              className="text-primary"
+            >
+              Official project page ↗
+            </a>
           </section>
         </div>
         <section className="panel p-4 sm:p-6">
