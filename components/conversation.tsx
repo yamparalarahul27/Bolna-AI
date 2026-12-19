@@ -1,3 +1,4 @@
+import { CopyCallLink } from "./call-link";
 import { RefreshCall } from "./ai-call";
 import { useState } from "react";
 import { LightbulbIcon } from "@phosphor-icons/react/Lightbulb";
@@ -132,14 +133,18 @@ export function Conversation({
               .join(" → ")}
           </span>
         </div>
+        <Recording call={c} preview={preview} />
         {c.summary && <p className="leading-relaxed">{c.summary}</p>}
         {c.reason && (
           <small>Call ended · {c.reason.replaceAll("_", " ")}</small>
         )}
         {!preview && (
-          <RefreshCall workspace={workspace} id={lead.id} execution={c.id} />
+          <div className="flex flex-wrap items-center gap-2">
+            <CopyCallLink key={c.id} workspace={workspace} id={c.id} />
+            <RefreshCall workspace={workspace} id={lead.id} execution={c.id} />
+          </div>
         )}
-        <Recording call={c} preview={preview} />
+
         <div className="grid gap-3 sm:grid-cols-2">
           {insights.map(({ title, icon: Icon, color, value }) => (
             <div key={title} className="border rounded-xl p-4 space-y-2">

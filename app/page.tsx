@@ -1,4 +1,5 @@
 "use client";
+import { linkedCall, useCallLink } from "@/components/call-link";
 import { Trend } from "@/components/trend";
 import { Knowledge } from "@/components/knowledge";
 import { BookOpenIcon } from "@phosphor-icons/react/BookOpen";
@@ -119,7 +120,8 @@ export default function Home() {
     [message, say] = useState("");
   const version = useRef(0);
   useEffect(() => {
-    const stored = localStorage.getItem("bolna-mode") || "Demo";
+    const stored =
+      linkedCall()?.mode || localStorage.getItem("bolna-mode") || "Demo";
     const m = modes.includes(stored) ? stored : "Demo";
     tick(ist());
     modeSet(m);
@@ -201,6 +203,17 @@ export default function Home() {
       if (code) warn((e as Error).message);
     }
   }
+  useCallLink(
+    mode,
+    sync,
+    rows,
+    (lead, id) => {
+      pageSet(4);
+      setCallId(id);
+      select(lead.id);
+    },
+    () => say("Call not found in this workspace."),
+  );
   if (!now) return <main>Loading leads…</main>;
   const active = rows.find((l) => l.id === selected);
   const tasks = rows
@@ -523,6 +536,16 @@ export default function Home() {
           workspace={mode}
           close={() => select("")}
           preview={preview}
+          identify={async (name) =>
+            update(
+              await api(mode, {
+                kind: "identify",
+                id: active.id,
+                updated: active.updated,
+                name,
+              }),
+            )
+          }
           savePersona={async (persona, updated) => {
             update(
               preview

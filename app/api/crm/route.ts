@@ -15,6 +15,12 @@ export async function GET(req: NextRequest) {
 }
 const input = z.discriminatedUnion("kind", [
   z.object({
+    kind: z.literal("identify"),
+    id: z.string(),
+    updated: z.string(),
+    name: z.string().trim().min(1).max(100),
+  }),
+  z.object({
     kind: z.literal("persona"),
     id: z.string(),
     updated: z.string(),
@@ -93,6 +99,12 @@ export async function POST(req: NextRequest) {
       if (!lead || lead.updated !== change.updated)
         return "Lead has changed. Reopen it and try again.";
       if (lead.outcome === "Do not contact") return "This person opted out.";
+      if (change.kind === "identify") {
+        if (lead.name !== lead.phone) return "This lead already has a name.";
+        lead.name = change.name;
+        lead.updated = updated;
+        return "accepted";
+      }
       if (change.kind === "persona") {
         lead.persona = change.persona;
         lead.updated = updated;

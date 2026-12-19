@@ -30,6 +30,7 @@ type DetailProps = {
   callId?: string;
   save: (task: Task) => Promise<void>;
   preview: boolean;
+  identify: (name: string) => Promise<void>;
   savePersona: (persona: Persona, updated: string) => Promise<void>;
 };
 export function Detail(props: DetailProps) {
@@ -77,6 +78,7 @@ function Buyer({
   save,
   preview,
   savePersona,
+  identify,
 }: DetailProps) {
   const [edit, set] = useState(false),
     [error, warn] = useState(""),
@@ -114,6 +116,36 @@ function Buyer({
         <span>{l.outcome}</span>
         <AiCall lead={l} workspace={workspace} />
       </div>
+      {!preview && l.name === l.phone && (
+        <form
+          className="flex items-center gap-2 mb-5"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const name = String(
+              new FormData(e.currentTarget).get("name"),
+            ).trim();
+            if (!name) return;
+            wait(true);
+            try {
+              await identify(name);
+            } catch (e) {
+              warn((e as Error).message);
+            } finally {
+              wait(false);
+            }
+          }}
+        >
+          <Input
+            name="name"
+            aria-label="Buyer name"
+            placeholder="Buyer name"
+            maxLength={100}
+            required
+            className="max-w-xs"
+          />
+          <Button disabled={busy}>Save name</Button>
+        </form>
+      )}
       {!preview && l.calls.some((c) => c.unanswered) && (
         <Knowledge compact workspace={workspace} leads={[l]} />
       )}
