@@ -1,3 +1,4 @@
+import { agentContext } from "@/lib/knowledge";
 import { authorized, store } from "@/lib/store";
 import { callContext } from "@/lib/leads";
 export async function POST(req: Request) {
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
   });
   const lead = rows.find((l) => l.phone === phone);
   if (!lead) return Response.json({ error: "Unknown buyer" }, { status: 404 });
-  const context = callContext(lead);
+  const context = await agentContext(req, lead);
   if (!context)
     return Response.json({ error: "Voice contact blocked" }, { status: 403 });
   return Response.json(context, {

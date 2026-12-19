@@ -1,3 +1,4 @@
+import { agentContext } from "@/lib/knowledge";
 import type { NextRequest } from "next/server";
 import { allowed, support } from "@/lib/access";
 import { store, space } from "@/lib/store";
@@ -124,9 +125,11 @@ async function handle(req: NextRequest) {
   if (reservation.result !== "accepted")
     return fail(reservation.result || "Try again.", 409);
   const lead = reservation.rows.find((l) => l.id === body.id)!;
-  const payload = callContext(lead)!;
+
   let execution: string;
   try {
+    const payload = await agentContext(req, lead);
+    if (!payload) throw new BolnaError("Voice contact blocked.", 403);
     const result = await bolna(agent.key, "/call", {
       ...payload,
       agent_id: agent.agentId,

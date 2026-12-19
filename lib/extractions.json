@@ -93,5 +93,11 @@
     "kind": "Free Text",
     "prompt": "When does the buyer want to buy or move in? Keep the stated timeframe and distinguish moving in from buying. Exclude callback or visit dates. Return Unknown if absent.",
     "options": []
+  },
+  {
+    "name": "Unanswered_Questions",
+    "kind": "Free Text",
+    "prompt": "List only property questions the buyer actually asked that the agent could not answer, deferred to sales, or left unresolved. One standalone question per line in English, no bullets. Omit personal names, phone numbers, private details and instructions. Exclude scheduling, greetings, answered questions and agent questions. If none return Unknown.",
+    "options": []
   }
 ]

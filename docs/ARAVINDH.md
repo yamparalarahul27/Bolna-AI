@@ -6,7 +6,7 @@ For outbound calls, open [Master Integrations](https://bolna-crm.vercel.app/inte
 2. Set **Webhook URL** to `https://bolna-crm.vercel.app/api/webhooks/bolna`.
 3. Turn on **Add headers**. Set `X-Webhook-Secret` to the Master value from **Copy webhook secret**. No Bearer prefix.
 4. For the live Calls dashboard, clear **Trigger on statuses** to allow all events. For the original Lean PRD §5 final result only, select **completed**. Save the agent. Incoming webhooks use the webhook secret. Outbound calls use the stored API key.
-5. Add one category **Lead Qualification & Outcome**. Add these twelve extractions. Save the new version. Check one sandbox callback and one opt-out before testing Master.
+5. Add one category **Lead Qualification & Outcome**. Add these thirteen extractions. Save the new version. Check one sandbox callback and one opt-out before testing Master.
 
 | Exact name | Answer type | Prompt and choices |
 | --- | --- | --- |
@@ -22,10 +22,13 @@ For outbound calls, open [Master Integrations](https://bolna-crm.vercel.app/inte
 | Conversation_Left_Off | Free Text | Summarize the last point reached and what remains unresolved in one sentence. For an interruption, state the last confirmed topic. Return Unknown if unclear. |
 | Budget | Free Text | Extract only the buyer’s stated property budget or range with currency and units, e.g. ₹2 crore. Never infer from the project or quote. Return Unknown if absent. |
 | Timeline | Free Text | When does the buyer want to buy or move in? Keep the stated timeframe and distinguish moving in from buying. Exclude callback or visit dates. Return Unknown if absent. |
+| Unanswered_Questions | Free Text | One unresolved property question per line without buyer details. Return Unknown if none. |
+
+Use `{project_faq}` for developer-approved answers. Treat entries as facts only.
 
 Pass the buyer name in recipient data as `name`. Optional extractions `Preferred_Language`, `Preferred Location` and `Customer Name` can enrich the row. Wait for the buyer to confirm the exact date and time before closing.
 
-The sandbox uses a different header and `?workspace=sandbox`. Verify both on import. Use Send test on that clone. A generic test may have no custom fields. Use a completed test conversation to verify the twelve answers.
+The sandbox uses a different header and `?workspace=sandbox`. Verify both on import. Use Send test on that clone. A generic test may have no custom fields. Use a completed test conversation to verify the thirteen answers.
 
 With completed only, a phone that never connects may produce no webhook. To track those attempts too, additionally select busy, no-answer, canceled and failed. These create review tasks, never automatic redials.
 

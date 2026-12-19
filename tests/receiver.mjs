@@ -282,3 +282,35 @@ test("Tamil preferences select the Tamil agent welcome only for that lead", () =
   assert.equal(request.agent_data.language, "ta");
   assert.equal(request.user_data.preferred_language, "Tamil");
 });
+
+test("unanswered questions stay on the source call", () => {
+  const rows = [];
+  ingest(rows, {
+    ...sample,
+    extracted_data: {
+      "Lead Qualification & Outcome": {
+        Unanswered_Questions: { subjective: "Are EV chargers available?" },
+      },
+    },
+  });
+  assert.equal(rows[0].calls[0].unanswered, "Are EV chargers available?");
+  assert.equal(
+    JSON.stringify(callContext(rows[0])).includes("EV chargers"),
+    false,
+  );
+});
+
+test("an unanswered proposed callback does not book a time", () => {
+  const rows = [];
+  ingest(rows, {
+    ...sample,
+    transcript: "user: Hmm.\nassistant: May I call you tomorrow at six?",
+    extracted_data: {
+      Call_Outcome: "Callback_Requested",
+      Final_Slot_Or_Callback: "2026-12-20 18:00 IST",
+    },
+  });
+  assert.equal(rows[0].task.state, "Unscheduled");
+  assert.equal(rows[0].task.due, "");
+  assert.equal(rows[0].outcome, "Connected");
+});

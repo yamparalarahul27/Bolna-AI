@@ -37,7 +37,7 @@ The call sends the dialable number in `recipient_phone_number`, the name as `lea
 ## Connect a Bolna agent
 
 1. Open [Integrations](https://bolna-crm.vercel.app/integrations?workspace=sandbox), choose the workspace and sign in. Enter the Agent ID and Bolna API key. Optionally enter a Bolna outbound number with its country code. **Verify and connect** checks access without dialing. Each workspace shares one connection among its signed-in users.
-2. Open the [Sandbox API guide](https://bolna-crm.vercel.app/api?workspace=sandbox) and select **Copy setup**. In Agent Studio, configure the webhook, Call Summary and twelve extraction fields.
+2. Open the [Sandbox API guide](https://bolna-crm.vercel.app/api?workspace=sandbox) and select **Copy setup**. In Agent Studio, configure the webhook, Call Summary and thirteen extraction fields.
 3. Copy the URL and webhook secret from Integrations. Set the `X-Webhook-Secret` header in Bolna to the private Sandbox secret. Each workspace has its own webhook secret, separate from the CRM sign-in code.
 4. Test a callback and an opt-out. Check the results in Sandbox before switching to the [Master configuration](https://bolna-crm.vercel.app/api).
 
@@ -93,3 +93,7 @@ Built with Next.js, [Phosphor](https://phosphoricons.com/), [shadcn/ui](https://
 500 fictional buyers include 488 homes drawn from the [Bengaluru House Price Data on Kaggle](https://www.kaggle.com/datasets/amitabhajoy/bengaluru-house-price-data). The historical property examples supply area, location, configuration and price. Contacts, occupations, buyer preferences and outcomes are simulated. Three scripted conversations use synthetic speech generated with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M). These are not customer calls or conversion data.
 
 Score shows the agent's Lead_Temperature. Intent is a separate heuristic, not a probability. A visit earns 50, a callback 25 or WhatsApp interest 10, mutually exclusive. Aligned budget adds 30 and an explicit near-term timeline adds 20. Closed leads have zero. Missing evidence earns no points. Demographic fields and occupation never enter this calculation. Use the buyer's requested channel and respect opt-outs.
+
+## Project Q&A
+
+Property developers can review unanswered questions on a profile or in Q&A. Publish verified, non-personal answers for future CRM calls in that workspace. Edit or withdraw answers in Q&A. The agent reads `{project_faq}` at call start. Direct Bolna dashboard calls do not receive the CRM payload. Local and hosted answers are stored separately.

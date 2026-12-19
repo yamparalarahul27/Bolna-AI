@@ -1,3 +1,4 @@
+import { Knowledge } from "./knowledge";
 import { LeadList } from "./lead-list";
 import { AiCall } from "./ai-call";
 import { Conversation, ProjectInfo } from "./conversation";
@@ -113,6 +114,9 @@ function Buyer({
         <span>{l.outcome}</span>
         <AiCall lead={l} workspace={workspace} />
       </div>
+      {!preview && l.calls.some((c) => c.unanswered) && (
+        <Knowledge compact workspace={workspace} leads={[l]} />
+      )}
       {last && brief.length > 0 && callContext(l) && (
         <section className="panel p-4 mb-5">
           <h2>Before the next call</h2>

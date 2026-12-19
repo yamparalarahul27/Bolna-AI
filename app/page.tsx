@@ -1,4 +1,7 @@
 "use client";
+import { Trend } from "@/components/trend";
+import { Knowledge } from "@/components/knowledge";
+import { BookOpenIcon } from "@phosphor-icons/react/BookOpen";
 import { SettingsLinks } from "@/components/settings-links";
 import { Brand } from "@/components/brand";
 import { SquaresFourIcon } from "@phosphor-icons/react/SquaresFour";
@@ -38,13 +41,21 @@ import { Calls } from "@/components/calls";
 import { Detail } from "@/components/detail";
 import { loadDemo, ist, pending } from "@/lib/demo";
 import { emptyTask, type Lead } from "@/lib/leads";
-const pages = ["Overview", "Leads", "Follow-ups", "Site visits", "Calls"];
+const pages = [
+  "Overview",
+  "Leads",
+  "Follow-ups",
+  "Site visits",
+  "Calls",
+  "Q&A",
+];
 const nav = [
   SquaresFourIcon,
   UsersThreeIcon,
   CalendarDotsIcon,
   MapPinIcon,
   PhoneCallIcon,
+  BookOpenIcon,
 ];
 const modes = ["Demo", "Sandbox", "Master"];
 const metrics = ["Total leads", "Hot leads", "Follow-ups", "Site visits"];
@@ -91,43 +102,6 @@ async function api(work: string, body?: object) {
   );
   if (!r.ok) throw new Error((await r.json()).error || "Connection failed");
   return r.json();
-}
-function Trend({ data, color }: { data: Lead[]; color: string }) {
-  const counts = Array.from(
-    { length: 7 },
-    (_, i) =>
-      data.filter((l) =>
-        ist(Date.parse(l.updated)).startsWith(
-          ist(Date.now() - (6 - i) * 86400000).slice(0, 10),
-        ),
-      ).length,
-  );
-  return (
-    <svg
-      className="trend"
-      viewBox="0 0 80 32"
-      role="img"
-      aria-label={"Leads last updated each day this week " + counts.join(", ")}
-    >
-      {counts.map((v, i) => {
-        const y = 29 - (26 * v) / Math.max(1, ...counts);
-        return (
-          <rect
-            key={i}
-            x={i * 11}
-            y={y}
-            height={32 - y}
-            width={7}
-            rx={2}
-            fill={color}
-            opacity={i === 6 ? 1 : 0.26 + i * 0.06}
-          >
-            <title>{v} updated</title>
-          </rect>
-        );
-      })}
-    </svg>
-  );
 }
 export default function Home() {
   const [rows, setRows] = useState<Lead[]>([]),
@@ -312,7 +286,7 @@ export default function Home() {
             <Brand />
           </button>
           <nav>
-            {pages.map((label, i) => {
+            {pages.slice(0, preview ? 5 : 6).map((label, i) => {
               const Icon = nav[i];
               return (
                 <button
@@ -377,15 +351,17 @@ export default function Home() {
         <div className="title">
           <h1>{view}</h1>
           {sync === "Offline" && <span role="alert">Reconnecting</span>}
-          <Button
-            onClick={() => {
-              warn("");
-              pop("Add lead");
-            }}
-          >
-            <PlusIcon weight="bold" />
-            Add lead
-          </Button>
+          {page !== 5 && (
+            <Button
+              onClick={() => {
+                warn("");
+                pop("Add lead");
+              }}
+            >
+              <PlusIcon weight="bold" />
+              Add lead
+            </Button>
+          )}
         </div>
         {overview && (
           <section className="metrics">
@@ -411,7 +387,9 @@ export default function Home() {
             })}
           </section>
         )}
-        {page === 4 ? (
+        {page === 5 && !preview ? (
+          <Knowledge key={mode} workspace={mode} leads={rows} />
+        ) : page === 4 ? (
           <Calls key={mode} rows={rows} preview={preview} open={open} />
         ) : (
           <div className={overview ? "overview" : ""}>

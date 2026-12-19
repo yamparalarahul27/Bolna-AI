@@ -5,6 +5,8 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { GET, POST } from "../app/api/bolna/route";
+import { POST as publish, GET as answers } from "../app/api/knowledge/route";
+import { agentContext } from "../lib/knowledge";
 import { store } from "../lib/store";
 import { ingest } from "../lib/leads";
 
@@ -33,6 +35,9 @@ test("workspace credential vault, verification, call reservation, refresh and di
       const payload = JSON.parse(String(options?.body));
       assert.equal(payload.user_data.brochure_interest, "Mantri Energia");
       assert.ok(payload.user_data.lead_name);
+      assert.deepEqual(JSON.parse(payload.user_data.project_faq), [
+        { question: "Is there a gym?", answer: "Yes, there is a gym." },
+      ]);
       assert.equal(payload.user_data.project_name, "Mantri Energia");
       assert.equal(payload.recipient_phone_number, phone);
       assert.equal(payload.agent_id, agentId);
@@ -93,6 +98,30 @@ test("workspace credential vault, verification, call reservation, refresh and di
     const { rows } = await store(req, (list) =>
       ingest(list, { id: "seed", user_number: phone, status: "busy" }),
     );
+    const faq = (code: string, body?: object, workspace = "sandbox") =>
+      new NextRequest("http://localhost/api/knowledge?workspace=" + workspace, {
+        method: body ? "POST" : "GET",
+        headers: { cookie: "crm=" + code, "Content-Type": "application/json" },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    const value = {
+      question: "Is there a gym?",
+      answer: "Yes, there is a gym.",
+    };
+    assert.equal((await publish(faq("test-support", value))).status, 401);
+    const published = await (await publish(faq("test-qa", value))).json();
+    assert.equal(published[0].answer, value.answer);
+    assert.equal((await publish(faq("test-qa", value))).status, 409);
+    assert.deepEqual(
+      await (await answers(faq("test-master", undefined, "master"))).json(),
+      [],
+    );
+    const other = await agentContext(req, {
+      ...rows[0],
+      phone: "+12025550159",
+      name: "Another buyer",
+    });
+    assert.deepEqual(JSON.parse(other!.user_data.project_faq), [value]);
     const args = {
       action: "call",
       id: phone,
@@ -135,6 +164,11 @@ test("workspace credential vault, verification, call reservation, refresh and di
       409,
     );
     assert.equal(calls, 1);
+    assert.equal(
+      (await publish(faq("test-qa", { ...published[0], answer: "" }))).status,
+      200,
+    );
+    assert.deepEqual(await (await answers(faq("test-qa"))).json(), []);
     await send({ action: "disconnect" });
     assert.equal((await send()).connection, null);
   } finally {
