@@ -36,3 +36,57 @@ test("partial and malformed events", () => {
   assert.equal(ingest([], {}), "invalid");
   assert.equal(ingest([], { id: "a", status: "call-disconnected" }), "ignored");
 });
+test("incomplete dates require manual scheduling", () => {
+  const rows = [];
+  ingest(rows, {
+    ...sample,
+    extracted_data: {
+      "Follow-up Required": "Yes",
+      "Follow-up Date": "2026-02-30",
+      "Follow-up Time": "12:00",
+    },
+  });
+  assert.equal(rows[0].task.state, "Unscheduled");
+});
+test("latest confirmed callback replaces previous time", () => {
+  const rows = [];
+  ingest(rows, sample);
+  ingest(rows, {
+    ...sample,
+    id: "next",
+    extracted_data: {
+      "Follow-up Date": "2026-12-22",
+      "Follow-up Time": "13:00",
+    },
+  });
+  assert.equal(rows[0].task.due, "2026-12-22T13:00");
+  assert.equal(rows[0].calls.length, 2);
+});
+import lean from "./lean.json" with { type: "json" };
+test("seven-field PRD, visit, WhatsApp and opt-out", () => {
+  const rows = [];
+  ingest(rows, lean);
+  const lead = rows[0];
+  assert.equal(lead.task.due, "2026-12-21T18:00");
+  assert.equal(lead.name, "QA Buyer");
+  assert.equal(lead.fit, "Aligned");
+  assert.equal(lead.score, "Warm");
+  assert.equal(lead.config, "3BHK");
+  assert.equal(lead.objection, "Metro access");
+  assert.ok(lead.note.startsWith("Share"));
+  function update(outcome) {
+    const item = structuredClone(lean);
+    item.id = outcome;
+    item.extracted_data["Lead Qualification & Outcome"].Call_Outcome.objective =
+      outcome;
+    ingest(rows, item);
+  }
+  update("Site_Visit_Booked");
+  assert.equal(rows[0].visit, "2026-12-21 18:00 IST");
+  assert.equal(rows[0].task.state, "Completed");
+  update("WhatsApp_Only");
+  assert.equal(rows[0].task.action, "Send WhatsApp");
+  update("DND_Opt_Out");
+  assert.equal(rows[0].task.state, "Cancelled");
+  assert.equal(rows[0].outcome, "Do not contact");
+});

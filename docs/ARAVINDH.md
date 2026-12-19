@@ -1,35 +1,25 @@
-# Bolna CRM · master agent setup
+# Aravindh · Master setup
 
-In Agent Studio → Extractions, enable Call Summary. Add a category named **Lead Qualification**. Add each row below as a separate extraction. Use Free Text unless choices are listed. Copy the field names exactly. The raw call ID and customer phone come from Bolna.
+1. In Agent Studio → Extractions, enable **Call Summary**.
+2. Set **Webhook URL** to `https://bolna-crm-rahul27.vercel.app/api/webhooks/bolna`.
+3. Turn on **Add headers**. Set `X-Webhook-Secret` to the Master value sent privately by Rahul. No Bearer prefix.
+4. Set **Trigger on statuses** to **completed** per Lean PRD §5. Save agent. The CRM receives a POST after hangup. No Bolna API key is needed in the CRM.
+5. Add one category **Lead Qualification & Outcome**. Add these seven extractions. Save the new version. Check one sandbox callback and one opt-out before testing Master.
 
-### Webhook configuration
-- Master URL `https://bolna-crm-rahul27.vercel.app/api/webhooks/bolna`
-- Rahul and QA clones use `https://bolna-crm-rahul27.vercel.app/api/webhooks/bolna?workspace=sandbox`
-- Add headers → `X-Webhook-Secret` → private value from Rahul. No Bearer prefix. Never put the value in a shared doc or the URL.
-- Leave **Trigger on statuses** empty for all statuses. The receiver ignores intermediate events including call-disconnected. Save agent, then use **Send test** in the sandbox. Confirm one lead appears in the sandbox dashboard. For clones verify both the URL and header after import.
-- Save a version before copying settings into Master. Test a confirmed callback and an explicit refusal before the demo.
-
-### Extraction schema
-
-Use the buyer's final corrected answer. For absent free text return Unknown. Never infer a booking from an agent suggestion. Resolve dates against the call date in Asia/Kolkata. Have the agent repeat the exact date and time aloud for confirmation.
-
-| Name | Answer type or choices | Extraction prompt |
+| Exact name | Answer type | Prompt and choices |
 | --- | --- | --- |
-| Customer Name | Free Text | Buyer name only. Exclude agent and builder. Unknown if absent. |
-| Budget | Free Text | Buyer's stated budget in INR, preserve lakh/crore range. Exclude project offer prices. |
-| Configuration | Free Text | Requested home type e.g. 3 BHK. |
-| Preferred Location | Free Text | Preferred neighbourhood or corridor. |
-| Timeline | Free Text | Purchase or move-in timeline, not callback timing. |
-| Objection Raised | Free Text | Summarize the buyer's main concern in a short phrase. |
-| Site Visit Time | Free Text | Only an agreed site visit, YYYY-MM-DD HH:mm IST. Unknown if cancelled, tentative or absent. |
-| Lead Score | Hot, Warm, Cold, Unknown | Hot for confirmed visit or near-term intent, Warm for interest, Cold for rejection, Unknown if insufficient evidence. |
-| Call Outcome | Callback requested, Visit booked, Visit cancelled, Information requested, Interested, Not interested, Do not contact, Incomplete | Final disposition. Explicit opt-out always takes precedence. Use Visit cancelled for a withdrawn booking. |
-| Follow-up Required | Yes, No | Yes for requested callback, pending information or agreed next step. No for opt-out, rejection or no further action. |
-| Follow-up Date | Free Text | Final agreed callback date YYYY-MM-DD in IST. Unknown if absent or ambiguous. Never use the site visit date by default. |
-| Follow-up Time | Free Text | Final agreed callback time HH:mm in 24-hour IST. Unknown for vague times. |
-| Follow-up Reason | Free Text | State the reason and any incomplete or relative timing in the buyer's words. |
-| Next Action | Free Text | Short requested action such as Call back, Send brochure or Confirm visit. Unknown if no action. |
+| Call_Outcome | Pre-defined | Choose the buyer's final outcome. Explicit opt-out overrides all. Choices: Site_Visit_Booked, Callback_Requested, WhatsApp_Only, Disqualified, Not_Interested, DND_Opt_Out |
+| Lead_Temperature | Pre-defined | Hot for a confirmed visit or strong intent, Warm for active interest, Cold for low intent, Dead for disqualification or refusal. Choices: Hot, Warm, Cold, Dead |
+| BHK_Preference | Pre-defined | Use the buyer's latest preference. Choices: 2BHK, 3BHK, Undecided, Not_Mentioned |
+| Budget_Fit | Pre-defined | Compare the stated budget with the project starting price for the chosen unit. Never infer missing budgets. Choices: Aligned, Below_Range, Unknown |
+| Final_Slot_Or_Callback | Free Text | Return only the final confirmed visit or callback in YYYY-MM-DD HH:mm IST, using the call date in Bengaluru. Discard all superseded times. If incomplete, keep the buyer's exact phrase. If absent, return Unknown. |
+| Primary_Objection | Free Text | The buyer's main concern in a short phrase or Unknown. |
+| Next_Action_For_Human_Rep | Free Text | One short action for sales. Respect a WhatsApp-only request or refusal. Never invent an appointment. |
 
-No automated dialing or messaging. A missed, busy or cancelled attempt goes to manual review unless a scheduled task exists. Opt-outs suppress follow-ups for the same number within that workspace.
+Optional: pass buyer name in recipient data as `name`. Optional extractions `Preferred_Language`, `Budget`, `Timeline`, `Preferred Location` and `Customer Name` can enrich the row. The seven fields work alone. The agent should confirm the exact date and time aloud.
 
-[Bolna settings](https://www.bolna.ai/docs/agent-setup/analytics-tab) · [Webhook](https://www.bolna.ai/docs/guides/post-call/polling-call-status-webhooks) · [Execution shape](https://www.bolna.ai/docs/api-reference/executions/get_execution)
+The sandbox uses a different header and `?workspace=sandbox`. Verify both on import. Use Send test on that clone. A generic test may have no custom fields. Use a completed test conversation to verify the seven answers.
+
+With completed only, a phone that never connects may produce no webhook. To track those attempts too, additionally select busy, no-answer, canceled and failed. These create review tasks, never automatic redials.
+
+[Sample event](../tests/lean.json) · [Bolna settings](https://www.bolna.ai/docs/agent-setup/analytics-tab) · [Execution payload](https://www.bolna.ai/docs/api-reference/executions/get_execution)

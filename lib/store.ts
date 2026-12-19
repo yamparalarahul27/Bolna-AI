@@ -1,4 +1,10 @@
-import { get, put, BlobPreconditionFailedError } from "@vercel/blob";
+import {
+  head,
+  get,
+  put,
+  BlobNotFoundError,
+  BlobPreconditionFailedError,
+} from "@vercel/blob";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import type { Lead } from "./leads";
 export function space(req: Request) {
@@ -12,11 +18,19 @@ export async function store(req: Request, change?: (rows: Lead[]) => string) {
     let rows: Lead[] = [],
       etag = "";
     if (process.env.BLOB_READ_WRITE_TOKEN) {
+      // Use the storage ETag for writes. HTTP response ETags can differ after compression.
+      if (change) {
+        try {
+          etag = (await head(path)).etag;
+        } catch (err) {
+          if (!(err instanceof BlobNotFoundError)) throw err;
+        }
+      }
       const file = await get(path, { access: "private", useCache: false });
       if (file?.statusCode === 200) {
         rows = await new Response(file.stream).json();
-        etag = file.blob.etag;
-      }
+        if (change && !etag) continue;
+      } else if (etag) continue;
     } else {
       if (process.env.VERCEL) throw Error("Private store required");
       mkdirSync(".data", { recursive: true });

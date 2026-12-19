@@ -1,0 +1,20 @@
+{
+  "id": "lean-qa-01",
+  "status": "completed",
+  "user_number": "+910000000003",
+  "context_details": { "recipient_data": { "name": "QA Buyer" } },
+  "summary": "Buyer requests a callback to discuss access to the metro.",
+  "extracted_data": {
+    "Lead Qualification & Outcome": {
+      "Call_Outcome": { "objective": "Callback_Requested" },
+      "Lead_Temperature": { "objective": "Warm" },
+      "BHK_Preference": { "objective": "3BHK" },
+      "Budget_Fit": { "objective": "Aligned" },
+      "Final_Slot_Or_Callback": { "subjective": "2026-12-21 18:00 IST" },
+      "Primary_Objection": { "subjective": "Metro access" },
+      "Next_Action_For_Human_Rep": {
+        "subjective": "Share the commute estimate on the callback."
+      }
+    }
+  }
+}

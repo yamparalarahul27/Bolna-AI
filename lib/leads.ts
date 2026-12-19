@@ -1,5 +1,6 @@
 import { z } from "zod";
 const payload = z.object({
+  telephony_data: z.object({ recording_url: z.string().nullish() }).nullish(),
   id: z.string().trim().min(1).max(150),
   status: z.string(),
   user_number: z.string().nullish(),
@@ -28,11 +29,15 @@ export type Call = {
   summary: string;
   transcript: string;
   duration: number;
+  recording?: string;
 };
 export type Lead = {
   id: string;
   name: string;
   phone: string;
+  fit?: string;
+  language?: string;
+  note?: string;
   budget: string;
   config: string;
   location: string;
@@ -115,36 +120,64 @@ export function ingest(rows: Lead[], body: unknown) {
         : now,
     summary: e.summary || f("Call Summary"),
     transcript: e.transcript || "",
+    recording: e.telephony_data?.recording_url?.startsWith("https://")
+      ? e.telephony_data.recording_url
+      : undefined,
     duration: e.conversation_duration || 0,
   };
   const calls = [call, ...(old?.calls || [])].sort((a, b) =>
     b.at.localeCompare(a.at),
   );
+  const kind = tidy(f("Call Outcome"));
+  const outcomes: Record<string, string> = {
+    sitevisitbooked: "Visit booked",
+    callbackrequested: "Callback requested",
+    whatsapponly: "WhatsApp only",
+    disqualified: "Disqualified",
+    notinterested: "Not interested",
+    dndoptout: "Do not contact",
+  };
+  const slot = f("Final_Slot_Or_Callback");
+  const booked = kind === "sitevisitbooked" || kind === "visitbooked";
+  const whatsapp = kind === "whatsapponly";
   const outcome =
     status === "completed"
-      ? f("Call Outcome") || "Connected"
+      ? outcomes[kind] || f("Call Outcome") || "Connected"
       : status.replaceAll("-", " ").replace(/^./, (x) => x.toUpperCase());
   const optOut =
     old?.outcome === "Do not contact" ||
-    ["donotcontact", "dnd", "optout"].includes(tidy(f("Call Outcome")));
+    ["donotcontact", "dndoptout", "dnd", "optout"].includes(
+      tidy(f("Call Outcome")),
+    );
   if (old && calls[0] !== call && !optOut) {
     old.calls = calls;
     return "history";
   }
-  const closed = optOut || tidy(outcome) === "notinterested";
-  const due = f("Follow-up Date") + "T" + f("Follow-up Time");
+  const closed =
+    optOut || kind === "disqualified" || tidy(outcome) === "notinterested";
+  const due =
+    kind === "callbackrequested" && slot
+      ? slot.replace(/ IST$/i, "").replace(" ", "T")
+      : f("Follow-up Date") + "T" + f("Follow-up Time");
   const requested =
+    whatsapp ||
     /^(yes|true)$/i.test(f("Follow-up Required")) ||
     tidy(outcome).includes("callback") ||
     validDate(due);
   const retry = status !== "completed";
   let next = old?.task || emptyTask;
   if (closed) next = { ...emptyTask, state: "Cancelled" };
+  else if (booked) next = { ...emptyTask, state: "Completed" };
   else if (requested || (retry && next.state !== "Scheduled")) {
     next = {
-      action: f("Next Action") || (retry ? "Review retry" : "Call back"),
+      action: whatsapp
+        ? "Send WhatsApp"
+        : f("Next Action") || (retry ? "Review retry" : "Call back"),
       reason:
         f("Follow-up Reason") ||
+        [!validDate(due) ? slot : "", f("Next_Action_For_Human_Rep")]
+          .filter(Boolean)
+          .join(" · ") ||
         (retry
           ? outcome
           : [f("Follow-up Date"), f("Follow-up Time")]
@@ -164,16 +197,26 @@ export function ingest(rows: Lead[], body: unknown) {
       old?.name ||
       phone ||
       "Web caller",
+    fit: f("Budget_Fit").replaceAll("_", " ") || old?.fit,
+    language: f("Preferred_Language") || old?.language,
+    note: f("Next_Action_For_Human_Rep"),
     budget: f("Budget") || old?.budget || "",
-    config: f("Configuration") || old?.config || "",
+    config:
+      f("BHK_Preference").replaceAll("_", " ") ||
+      f("Configuration") ||
+      old?.config ||
+      "",
     location: f("Preferred Location") || old?.location || "",
     timeline: f("Timeline") || old?.timeline || "",
-    objection: f("Objection Raised") || old?.objection || "",
-    score: f("Lead Score") || old?.score || "Unknown",
+    objection:
+      f("Primary_Objection") || f("Objection Raised") || old?.objection || "",
+    score: f("Lead_Temperature") || f("Lead Score") || old?.score || "Unknown",
     visit:
       closed || tidy(outcome) === "visitcancelled"
         ? ""
-        : f("Site Visit Time") || old?.visit || "",
+        : booked
+          ? slot || f("Site Visit Time") || "Time pending"
+          : f("Site Visit Time") || old?.visit || "",
     outcome: optOut ? "Do not contact" : outcome,
     task: next,
     calls,
