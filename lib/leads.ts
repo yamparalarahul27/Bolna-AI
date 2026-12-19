@@ -119,6 +119,9 @@ export function callContext(l: Lead) {
   const confirmedFollowUp = l.task.state === "Scheduled" && !l.task.screeningId;
   return {
     recipient_phone_number: l.phone,
+    ...(/^(tamil|ta|ta-in|தமிழ்)$/i.test(l.language?.trim() || "")
+      ? { agent_data: { language: "ta" } }
+      : {}),
     user_data: {
       lead_name: l.name && l.name !== l.phone ? l.name : "there",
       brochure_interest: project.name,

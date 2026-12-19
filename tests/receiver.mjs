@@ -270,3 +270,15 @@ test("screening alone is not buyer intent, but a subsequent human reply counts",
   assert.equal(replay[0].calls[0].outcome, "Call screened");
   assert.equal(replay[0].score, "Unknown");
 });
+
+test("Tamil preferences select the Tamil agent welcome only for that lead", () => {
+  const rows = [];
+  ingest(rows, sample);
+  assert.equal(
+    callContext({ ...rows[0], language: "English" }).agent_data,
+    undefined,
+  );
+  const request = callContext({ ...rows[0], language: "Tamil" });
+  assert.equal(request.agent_data.language, "ta");
+  assert.equal(request.user_data.preferred_language, "Tamil");
+});
