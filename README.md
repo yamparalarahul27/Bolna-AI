@@ -24,7 +24,7 @@ Add a buyer using their phone number. Open the buyer profile from a lead or call
 
 Open **Calls** and select an agent. The counts reflect reported executions for that agent and search. Conversion is the share of completed calls that booked a site visit. It counts bookings per call, including repeat buyers. Missed calls and active calls stay outside the denominator. Historical calls without recorded outcomes cannot contribute a confirmed booking.
 
-Use **Recordings → Listen** to see the call summary, transcript, status history and audio when available. Playback requires a recording URL accessible to the browser. **Bolna customer data** on the profile shows the current pre-call payload and the most recent successful lookup. The scheduling calendar and 24-hour picker save Indian time, regardless of the browser time zone. Saving a task does not start a call.
+Use **Recordings → Listen** to see the call summary, transcript, status history and audio when available. Playback requires a recording URL accessible to the browser. **Bolna customer data** on the profile shows the current pre-call payload and the most recent successful lookup. The scheduling calendar and 24-hour picker save Indian time, regardless of the browser time zone. Saving a task does not start a call. If Siri screens a call and the buyer never joins, the CRM schedules **Try calling again** one hour after the call ends, rounded up to the next IST minute. The reminder stays separate from buyer-requested callbacks. A team member confirms any new call.
 
 ## Access roles
 

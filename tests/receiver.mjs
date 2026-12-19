@@ -218,6 +218,8 @@ test("Energia context separates buyer needs from verified project facts and carr
 test("screening alone is not buyer intent, but a subsequent human reply counts", () => {
   const event = {
     id: "screen",
+    created_at: "2026-12-19T08:10:00Z",
+    conversation_duration: 36,
     user_number: sample.user_number,
     status: "completed",
     transcript:
@@ -228,13 +230,40 @@ test("screening alone is not buyer intent, but a subsequent human reply counts",
   ingest(rows, event);
   assert.equal(rows[0].outcome, "Call screened");
   assert.equal(rows[0].score, "Unknown");
+  assert.equal(rows[0].task.due, "2026-12-19T14:41");
+  assert.equal(rows[0].task.state, "Scheduled");
+  assert.equal(callContext(rows[0]).user_data.follow_up_ist, undefined);
   assert.equal(ingest(rows, event), "duplicate");
+  const cancelled = structuredClone(rows);
+  cancelled[0].task = {
+    ...cancelled[0].task,
+    state: "Cancelled",
+    screeningId: undefined,
+  };
+  ingest(cancelled, event);
+  assert.equal(cancelled[0].task.state, "Cancelled");
+  const optedOut = structuredClone(rows);
+  optedOut[0].outcome = "Do not contact";
+  optedOut[0].task = { state: "Cancelled", action: "", reason: "", due: "" };
+  ingest(optedOut, { ...event, id: "blocked" });
+  assert.equal(optedOut[0].task.state, "Cancelled");
+  const existing = structuredClone(rows);
+  existing[0].task = {
+    state: "Scheduled",
+    action: "Call back",
+    reason: "Buyer request",
+    due: "2026-12-20T10:00",
+  };
+  ingest(existing, { ...event, id: "another" });
+  assert.equal(existing[0].task.due, "2026-12-20T10:00");
   ingest(rows, {
     ...event,
+    created_at: "2026-12-19T09:11:00Z",
     id: "human",
     transcript: event.transcript + "\nuser: Yes, I have a minute.",
   });
   assert.equal(rows[0].outcome, "Connected");
+  assert.equal(rows[0].task.state, "Unscheduled");
   const replay = [];
   ingest(replay, { ...event, transcript: "" });
   ingest(replay, event);

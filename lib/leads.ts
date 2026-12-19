@@ -28,7 +28,7 @@ export const task = z.object({
   reason: z.string().max(500),
   action: z.string().max(100),
 });
-export type Task = z.infer<typeof task>;
+export type Task = z.infer<typeof task> & { screeningId?: string };
 export type Call = {
   id: string;
   at: string;
@@ -100,7 +100,9 @@ export const agentBrief = [
   "Offer a visit or a callback. Confirm the date and time in IST.",
 ].join("\n");
 export function callContext(l: Lead) {
-  const last = l.calls.find((c) => c.status === "completed");
+  const last = l.calls.find(
+    (c) => c.status === "completed" && c.outcome !== "Call screened",
+  );
   if (
     !l.phone ||
     /^(whatsapp only|do not contact|none|email only)$/i.test(
@@ -114,6 +116,7 @@ export function callContext(l: Lead) {
     ].includes(l.outcome)
   )
     return null;
+  const confirmedFollowUp = l.task.state === "Scheduled" && !l.task.screeningId;
   return {
     recipient_phone_number: l.phone,
     user_data: {
@@ -134,7 +137,7 @@ export function callContext(l: Lead) {
         left_off: last?.leftOff,
         next_action: last?.nextAction,
         objection: l.objection || undefined,
-        follow_up: l.task.state === "Scheduled" ? l.task.due : undefined,
+        follow_up: confirmedFollowUp ? l.task.due : undefined,
       }),
       project_name: project.name,
       project_location: project.location,
@@ -160,9 +163,10 @@ export function callContext(l: Lead) {
       preferred_channel: l.context?.["Preferred channel"],
       best_call_time: l.context?.["Best call time"],
       last_objection: l.objection || undefined,
-      follow_up_ist: l.task.state === "Scheduled" ? l.task.due : undefined,
-      follow_up_reason:
-        l.task.state === "Scheduled" ? l.task.reason || undefined : undefined,
+      follow_up_ist: confirmedFollowUp ? l.task.due : undefined,
+      follow_up_reason: confirmedFollowUp
+        ? l.task.reason || undefined
+        : undefined,
     },
   };
 }
@@ -278,6 +282,36 @@ export function callMetrics(calls: Call[]) {
       : "N/A",
   };
 }
+function scheduleScreeningRetry(lead: Lead, call: Call) {
+  const task = lead.task;
+  if (
+    lead.calls[0] !== call ||
+    call.outcome !== "Call screened" ||
+    lead.visit ||
+    !callContext(lead) ||
+    task.screeningId === call.id ||
+    (!task.screeningId &&
+      (task.state !== "Unscheduled" || task.action || task.reason))
+  )
+    return false;
+  // One hour after the call ends, rounded up to a whole IST minute.
+  const end = Date.parse(call.at) + call.duration * 1000;
+  const due = new Date((Math.ceil(end / 60000) + 60 + 330) * 60000)
+    .toISOString()
+    .slice(0, 16);
+  lead.task = {
+    screeningId: call.id,
+    state: "Scheduled",
+    action: "Try calling again",
+    reason: "Call screened. The buyer didn’t pick up.",
+    due,
+  };
+  call.nextAction = "Try calling again. Check Follow-ups for the time.";
+  lead.note = call.nextAction;
+  lead.updated = new Date().toISOString();
+  return true;
+}
+
 export function ingest(rows: Lead[], body: unknown) {
   const result = payload.safeParse(body);
   if (!result.success) return "invalid";
@@ -343,7 +377,13 @@ export function ingest(rows: Lead[], body: unknown) {
     status === "completed" &&
     /name and (?:the )?reason for calling/.test(replies[0] || "") &&
     /see if this person is available/.test(replies[0]) &&
-    replies.slice(1).every((line) => /stay on the line/.test(line)) &&
+    replies
+      .slice(1)
+      .every((line) =>
+        /(?:stay on the line|please hold|leave (?:a |your )?message (?:after|at) the (?:tone|beep))[.! ]*$/.test(
+          line.trim(),
+        ),
+      ) &&
     !["dndoptout", "donotcontact", "optout", "dnd"].includes(
       tidy(f("Call Outcome")),
     );
@@ -387,6 +427,8 @@ export function ingest(rows: Lead[], body: unknown) {
       }
       enriched = true;
     }
+    if (screened && owner && scheduleScreeningRetry(owner, previous))
+      enriched = true;
     for (const key of Object.keys(extras) as (keyof typeof extras)[]) {
       const value = extras[key];
       if (value && !previous[key]) {
@@ -463,6 +505,7 @@ export function ingest(rows: Lead[], body: unknown) {
       old.note = screening.nextAction;
       old.updated = now;
     }
+    scheduleScreeningRetry(old, call);
     return "history";
   }
   const kind = tidy(f("Call Outcome"));
@@ -517,6 +560,7 @@ export function ingest(rows: Lead[], body: unknown) {
     validDate(due);
   const retry = !interim && status !== "completed";
   let next = old?.task || emptyTask;
+  if (next.screeningId && status === "completed" && !screened) next = emptyTask;
   if (closed) next = { ...next, state: "Cancelled" };
   else if (booked) next = { ...emptyTask, state: "Completed" };
   else if (requested || (retry && next.state !== "Scheduled")) {
@@ -603,6 +647,7 @@ export function ingest(rows: Lead[], body: unknown) {
     calls,
     updated: now,
   };
+  if (screened) scheduleScreeningRetry(lead, call);
   if (old) rows.splice(rows.indexOf(old), 1);
   rows.unshift(lead);
   return "accepted";
