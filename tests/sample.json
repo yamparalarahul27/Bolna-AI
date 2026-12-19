@@ -1,0 +1,23 @@
+{
+  "id": "sandbox-example-01",
+  "user_number": "+910000000001",
+  "status": "completed",
+  "summary": "Demo buyer requested a callback after work.",
+  "extracted_data": {
+    "Lead Qualification": {
+      "Customer Name": { "subjective": "Demo Buyer" },
+      "Budget": { "subjective": "₹1.2 Cr" },
+      "Configuration": { "subjective": "3 BHK" },
+      "Preferred Location": { "subjective": "Sarjapur Road" },
+      "Timeline": { "subjective": "3 months" },
+      "Objection Raised": { "subjective": "Commute" },
+      "Lead Score": { "objective": "Warm" },
+      "Call Outcome": { "objective": "Callback requested" },
+      "Follow-up Required": { "objective": "Yes" },
+      "Follow-up Date": { "subjective": "2026-12-21" },
+      "Follow-up Time": { "subjective": "18:00" },
+      "Follow-up Reason": { "subjective": "Busy at work" },
+      "Next Action": { "subjective": "Call back" }
+    }
+  }
+}
