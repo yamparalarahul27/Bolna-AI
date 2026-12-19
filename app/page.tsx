@@ -1,4 +1,7 @@
 "use client";
+import Link from "next/link";
+import { CodeIcon } from "@phosphor-icons/react/Code";
+import { Brand } from "@/components/brand";
 import { SquaresFourIcon } from "@phosphor-icons/react/SquaresFour";
 import { UsersThreeIcon } from "@phosphor-icons/react/UsersThree";
 import { CalendarDotsIcon } from "@phosphor-icons/react/CalendarDots";
@@ -309,22 +312,7 @@ export default function Home() {
             className="brand"
             aria-label="Bolna CRM overview"
           >
-            <svg
-              viewBox="0 0 34 34"
-              width="32"
-              fill="none"
-              stroke="#0073ff"
-              strokeWidth="3.8"
-              strokeLinecap="round"
-            >
-              {[8, 18, 28, 21, 13, 5].map((h, i) => (
-                <path
-                  key={i}
-                  d={"M" + (3 + 5.5 * i) + " " + (17 - h / 2) + "v" + h}
-                />
-              ))}
-            </svg>
-            Bolna <span>CRM</span>
+            <Brand />
           </button>
           <nav>
             {pages.map((label, i) => {
@@ -341,7 +329,14 @@ export default function Home() {
               );
             })}
           </nav>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Link
+              className="flex gap-1 items-center text-sm text-[#545e6d] hover:text-primary font-medium"
+              href={mode === "Sandbox" ? "/api?workspace=sandbox" : "/api"}
+            >
+              <CodeIcon size={18} weight="bold" />
+              API
+            </Link>
             <label className="mode">
               <span
                 className={

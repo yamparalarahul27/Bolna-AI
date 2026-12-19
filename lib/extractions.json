@@ -1,0 +1,65 @@
+[
+  {
+    "name": "Call_Outcome",
+    "kind": "Pre-defined",
+    "prompt": "Choose the buyer's final outcome. Explicit opt-out overrides all.",
+    "options": [
+      "Site_Visit_Booked",
+      "Callback_Requested",
+      "WhatsApp_Only",
+      "Disqualified",
+      "Not_Interested",
+      "DND_Opt_Out"
+    ]
+  },
+  {
+    "name": "Lead_Temperature",
+    "kind": "Pre-defined",
+    "prompt": "Hot for a confirmed visit or strong intent, Warm for active interest, Cold for low intent, Dead for disqualification or refusal.",
+    "options": [
+      "Hot",
+      "Warm",
+      "Cold",
+      "Dead"
+    ]
+  },
+  {
+    "name": "BHK_Preference",
+    "kind": "Pre-defined",
+    "prompt": "Use the buyer's latest preference.",
+    "options": [
+      "2BHK",
+      "3BHK",
+      "Undecided",
+      "Not_Mentioned"
+    ]
+  },
+  {
+    "name": "Budget_Fit",
+    "kind": "Pre-defined",
+    "prompt": "Compare the stated budget with the project starting price for the chosen unit. Never infer missing budgets.",
+    "options": [
+      "Aligned",
+      "Below_Range",
+      "Unknown"
+    ]
+  },
+  {
+    "name": "Final_Slot_Or_Callback",
+    "kind": "Free Text",
+    "prompt": "Return only the final confirmed visit or callback in YYYY-MM-DD HH:mm IST, using the call date in Bengaluru. Discard all superseded times. If incomplete, keep the buyer's exact phrase. If absent, return Unknown.",
+    "options": []
+  },
+  {
+    "name": "Primary_Objection",
+    "kind": "Free Text",
+    "prompt": "The buyer's main concern in a short phrase or Unknown.",
+    "options": []
+  },
+  {
+    "name": "Next_Action_For_Human_Rep",
+    "kind": "Free Text",
+    "prompt": "One short action for sales. Respect a WhatsApp-only request or refusal. Never invent an appointment.",
+    "options": []
+  }
+]
