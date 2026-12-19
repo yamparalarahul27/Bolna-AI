@@ -1,18 +1,10 @@
+import { valid, allowed } from "@/lib/access";
 import { NextRequest, NextResponse } from "next/server";
-import { store, space } from "@/lib/store";
+import { store } from "@/lib/store";
 import { persona, task, validDate, emptyTask, type Lead } from "@/lib/leads";
 import { z } from "zod";
 const err = (error: string, status = 400) =>
   NextResponse.json({ error }, { status });
-function valid(req: NextRequest, code: unknown) {
-  return (
-    (!!process.env.CRM_SECRET && code === process.env.CRM_SECRET) ||
-    (space(req) === "sandbox" &&
-      !!process.env.SANDBOX_CRM_SECRET &&
-      code === process.env.SANDBOX_CRM_SECRET)
-  );
-}
-const allowed = (req: NextRequest) => valid(req, req.cookies.get("crm")?.value);
 const data = (rows: Lead[]) =>
   NextResponse.json(rows, {
     headers: { "Cache-Control": "private, no-store" },

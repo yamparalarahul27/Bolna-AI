@@ -1,9 +1,11 @@
 # Aravindh · Master setup
 
+For outbound calls, open [Master Integrations](https://bolna-crm.vercel.app/integrations), sign in and enter the Agent ID and API key directly. Choose **Verify and connect**. Set the agent up to use the user_data fields and project brief. Testing access does not dial. Configure the following for automatic call updates.
+
 1. In Agent Studio → Extractions, enable **Call Summary**.
 2. Set **Webhook URL** to `https://bolna-crm.vercel.app/api/webhooks/bolna`.
-3. Turn on **Add headers**. Set `X-Webhook-Secret` to the Master value sent privately by Rahul. No Bearer prefix.
-4. For the live Calls dashboard, clear **Trigger on statuses** to allow all events. For the original Lean PRD §5 final result only, select **completed**. Save the agent. No Bolna API key is needed in the CRM.
+3. Turn on **Add headers**. Set `X-Webhook-Secret` to the Master value from **Copy webhook secret**. No Bearer prefix.
+4. For the live Calls dashboard, clear **Trigger on statuses** to allow all events. For the original Lean PRD §5 final result only, select **completed**. Save the agent. Incoming webhooks use the webhook secret. Outbound calls use the stored API key.
 5. Add one category **Lead Qualification & Outcome**. Add these ten extractions. Save the new version. Check one sandbox callback and one opt-out before testing Master.
 
 | Exact name | Answer type | Prompt and choices |
@@ -27,7 +29,9 @@ With completed only, a phone that never connects may produce no webhook. To trac
 
 [Sample event](../lib/energia-example.json) · [Bolna settings](https://www.bolna.ai/docs/agent-setup/analytics-tab) · [Execution payload](https://www.bolna.ai/docs/api-reference/executions/get_execution)
 
-## Before an outbound call
+## External dialers only
+
+The CRM Call with AI button supplies the payload directly. If another service initiates the call, use the lookup below.
 
 Use a trusted server to POST to `https://bolna-crm.vercel.app/api/persona` with the same workspace header and JSON body below. For QA append `?workspace=sandbox`. Keep all secrets on the server.
 

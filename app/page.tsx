@@ -1,6 +1,5 @@
 "use client";
-import Link from "next/link";
-import { CodeIcon } from "@phosphor-icons/react/Code";
+import { SettingsLinks } from "@/components/settings-links";
 import { Brand } from "@/components/brand";
 import { SquaresFourIcon } from "@phosphor-icons/react/SquaresFour";
 import { UsersThreeIcon } from "@phosphor-icons/react/UsersThree";
@@ -328,13 +327,7 @@ export default function Home() {
             })}
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
-            <Link
-              className="flex gap-1 items-center text-sm text-[#545e6d] hover:text-primary font-medium"
-              href={mode === "Sandbox" ? "/api?workspace=sandbox" : "/api"}
-            >
-              <CodeIcon size={18} weight="bold" />
-              API
-            </Link>
+            <SettingsLinks mode={mode} />
             <Select value={mode} onValueChange={(m) => enter(m)}>
               <SelectTrigger
                 aria-label="Workspace"
@@ -543,6 +536,7 @@ export default function Home() {
           origin={view}
           callId={callId}
           l={active}
+          workspace={mode}
           close={() => select("")}
           preview={preview}
           savePersona={async (persona, updated) => {

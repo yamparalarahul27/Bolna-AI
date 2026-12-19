@@ -28,9 +28,14 @@ Use **Recordings → Listen** to see the call summary, transcript, status histor
 
 ## Connect a Bolna agent
 
-1. Open the [Sandbox API guide](https://bolna-crm.vercel.app/api?workspace=sandbox) and select **Copy setup**. In Agent Studio, configure the webhook, Call Summary and ten extraction fields.
-2. Set the `X-Webhook-Secret` header to the private Sandbox secret. Each workspace has its own webhook secret, separate from the CRM sign-in code.
-3. Test a callback and an opt-out. Check the results in Sandbox before switching to the [Master configuration](https://bolna-crm.vercel.app/api).
+1. Open [Integrations](https://bolna-crm.vercel.app/integrations?workspace=sandbox), choose the workspace and sign in. Enter the Agent ID and Bolna API key. Optionally enter a Bolna outbound number with its country code. **Verify and connect** checks access without dialing. Each workspace shares one connection among its signed-in users.
+2. Open the [Sandbox API guide](https://bolna-crm.vercel.app/api?workspace=sandbox) and select **Copy setup**. In Agent Studio, configure the webhook, Call Summary and ten extraction fields.
+3. Copy the URL and webhook secret from Integrations. Set the `X-Webhook-Secret` header in Bolna to the private Sandbox secret. Each workspace has its own webhook secret, separate from the CRM sign-in code.
+4. Test a callback and an opt-out. Check the results in Sandbox before switching to the [Master configuration](https://bolna-crm.vercel.app/api).
+
+From a buyer profile, choose **Call with AI**, check the agent, recipient and caller, and confirm only with permission to call. **Even Sandbox calls are real and can incur charges.** Demo never dials. The CRM builds the customer and Energia context on the server and sends it directly to Bolna. Use **Refresh call** on a reported execution to retrieve its latest status and media if webhooks are delayed. If the result is uncertain, check Bolna before retrying.
+
+**Test connection** verifies access to the agent. **Edit connection** replaces credentials only after verification. **Disconnect** removes this workspace's saved connection and preserves history. To revoke the key itself or stop incoming webhooks, update the Bolna account.
 
 | Method | Master endpoint | Purpose |
 | --- | --- | --- |
@@ -67,9 +72,11 @@ const r=await fetch("http://127.0.0.1:3000/api/webhooks/bolna?workspace=sandbox"
 console.log(r.status,await r.text())'
 ```
 
+Bolna credentials are entered in the CRM. The server encrypts them with AES-256-GCM using a workspace-specific key derived from the private Blob token on hosted deployments or a local random key in `.data/.connection-key`. Reconnect after changing the storage token or losing the local key. Local and hosted connections are separate. Keep workspace access codes private. Every user with workspace access can place calls and change the shared connection.
+
 ## Limits
 
-Small demo teams only. One private JSON object per workspace, conditional writes, no automatic retention cleanup. Before storing real customer history at scale, add per-user access, retention controls and transactional storage. Phone numbers link repeat calls within a workspace. Calls without a usable number use execution ID. Retry events never dial. Use fictional contacts for demos.
+Small demo teams only. One private lead file and a separate encrypted connection file per workspace, conditional writes, no automatic retention cleanup. Before storing real customer history at scale, add per-user access, retention controls and transactional storage. Phone numbers link repeat calls within a workspace. Calls without a usable number use execution ID. Retry events never dial. Use fictional contacts for demos.
 
 Built with Next.js, [Phosphor](https://phosphoricons.com/), [shadcn/ui](https://github.com/shadcn-ui/ui) and [TanStack Table](https://github.com/TanStack/table).
 

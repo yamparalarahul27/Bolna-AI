@@ -42,6 +42,11 @@ export function AgentContext({
   return (
     <details className="border-t pt-2">
       <summary className="font-medium">Bolna customer data</summary>
+      {lead.dispatchAt && (
+        <p className="mt-2">
+          Last AI call request · {stamp(lead.dispatchAt)} IST
+        </p>
+      )}
       {context ? (
         <>
           <p className="text-muted-foreground mt-2">

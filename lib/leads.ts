@@ -42,6 +42,7 @@ export type Call = {
   reason?: string;
   context?: Record<string, string>;
   stages?: string[];
+  webhookAt?: string;
   interest?: string;
   questions?: string;
   leftOff?: string;
@@ -202,6 +203,8 @@ export const contextKeys = Object.values(contextGroups).flat();
 export type Lead = {
   context?: BuyerContext;
   lookupAt?: string;
+  dialingAt?: string;
+  dispatchAt?: string;
   persona?: Persona;
   id: string;
   name: string;
@@ -470,6 +473,8 @@ export function ingest(rows: Lead[], body: unknown) {
   }
   const lead: Lead = {
     lookupAt: old?.lookupAt,
+    dialingAt: old?.dialingAt,
+    dispatchAt: old?.dispatchAt,
     context,
     persona: {
       age:

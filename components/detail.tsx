@@ -1,3 +1,4 @@
+import { AiCall } from "./ai-call";
 import { Conversation, ProjectInfo } from "./conversation";
 import { ArrowLeftIcon } from "@phosphor-icons/react/ArrowLeft";
 import { AgentContext } from "./calls";
@@ -21,6 +22,7 @@ export function Detail({
   l,
   close,
   origin,
+  workspace,
   callId,
   save,
   preview,
@@ -29,6 +31,7 @@ export function Detail({
   l: Lead;
   close: () => void;
   origin: string;
+  workspace: string;
   callId?: string;
   save: (task: Task) => Promise<void>;
   preview: boolean;
@@ -59,7 +62,7 @@ export function Detail({
         event.key === "Escape" &&
         !event.defaultPrevented &&
         !document.querySelector(
-          '[data-state="open"][data-slot="popover-content"],[role="listbox"]',
+          '[data-state="open"][data-slot="popover-content"],[role="listbox"],[role="dialog"]',
         )
       )
         close();
@@ -85,10 +88,16 @@ export function Detail({
         </h1>
         <Score value={l.score} />
         <span>{l.outcome}</span>
+        <AiCall lead={l} workspace={workspace} />
       </div>
       <div className="grid gap-5 items-start lg:grid-cols-[minmax(0,1.65fr)_minmax(380px,1fr)]">
         <div className="contents lg:grid gap-5 min-w-0">
-          <Conversation lead={l} preview={preview} initial={callId} />
+          <Conversation
+            workspace={workspace}
+            lead={l}
+            preview={preview}
+            initial={callId}
+          />
           <section className="panel p-5 space-y-4 order-2 lg:order-none">
             <h2>Buyer preferences</h2>
             <dl className="grid grid-cols-2 sm:grid-cols-3 gap-4">

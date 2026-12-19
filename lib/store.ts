@@ -13,9 +13,14 @@ export function space(req: Request) {
     : "master";
 }
 export async function store(req: Request, change?: (rows: Lead[]) => string) {
-  const path = space(req) + ".json";
+  return updateFile<Lead>(space(req) + ".json", change);
+}
+export async function updateFile<T>(
+  path: string,
+  change?: (rows: T[]) => string,
+) {
   for (let n = 0; n < 5; n++) {
-    let rows: Lead[] = [],
+    let rows: T[] = [],
       etag = "";
     if (process.env.BLOB_READ_WRITE_TOKEN) {
       // Use the storage ETag for writes. HTTP response ETags can differ after compression.
@@ -43,7 +48,7 @@ export async function store(req: Request, change?: (rows: Lead[]) => string) {
     const result = change?.(rows);
     if (result === "accepted" || result === "history") {
       if (!process.env.BLOB_READ_WRITE_TOKEN)
-        writeFileSync(".data/" + path, JSON.stringify(rows));
+        writeFileSync(".data/" + path, JSON.stringify(rows), { mode: 0o600 });
       else
         try {
           await put(path, JSON.stringify(rows), {

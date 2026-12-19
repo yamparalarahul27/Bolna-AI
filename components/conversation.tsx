@@ -1,3 +1,4 @@
+import { RefreshCall } from "./ai-call";
 import { useState } from "react";
 import { LightbulbIcon } from "@phosphor-icons/react/Lightbulb";
 import { ChatCircleTextIcon } from "@phosphor-icons/react/ChatCircleText";
@@ -55,10 +56,12 @@ export function ProjectInfo() {
 export function Conversation({
   lead,
   initial,
+  workspace,
   preview,
 }: {
   lead: Lead;
   initial?: string;
+  workspace: string;
   preview: boolean;
 }) {
   const [id, pick] = useState(initial);
@@ -132,6 +135,9 @@ export function Conversation({
         {c.summary && <p className="leading-relaxed">{c.summary}</p>}
         {c.reason && (
           <small>Call ended · {c.reason.replaceAll("_", " ")}</small>
+        )}
+        {!preview && (
+          <RefreshCall workspace={workspace} id={lead.id} execution={c.id} />
         )}
         <Recording call={c} preview={preview} />
         <div className="grid gap-3 sm:grid-cols-2">

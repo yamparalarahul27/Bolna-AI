@@ -2,7 +2,7 @@
   "name": "bolna-ai",
   "version": "1.0.0",
   "scripts": {
-    "test": "node --experimental-strip-types --test tests/*.mjs",
+    "test": "node --experimental-strip-types --test tests/*.mjs && tsx --test tests/bolna.test.ts",
     "build": "next build",
     "dev": "next dev",
     "start": "next start",
