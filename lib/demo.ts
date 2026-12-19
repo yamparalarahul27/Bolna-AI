@@ -319,6 +319,8 @@ export function demo(now = Date.now()): Lead[] {
         calls: [
           {
             id: "demo" + i,
+            agent: "Ananya",
+            outcome: missed ? undefined : outcome,
             status:
               outcome === "Cancelled"
                 ? "canceled"
@@ -350,4 +352,30 @@ export function demo(now = Date.now()): Lead[] {
       };
     },
   );
+}
+
+export function loadDemo(): Lead[] {
+  const saved: Lead[] | null = JSON.parse(
+    localStorage.getItem("bolna-demo") || "null",
+  );
+  if (!saved) return demo();
+  const seeds = demo();
+  const byId = new Map(seeds.map((l) => [l.id, l]));
+  const result = saved.map((l) => {
+    const source = byId.get(l.id);
+    byId.delete(l.id);
+    if (
+      !source ||
+      l.context ||
+      !l.calls.some((c) => c.id === source.calls[0].id)
+    )
+      return l;
+    return {
+      ...source,
+      name: l.name,
+      persona: l.persona ?? source.persona,
+      task: l.task,
+    };
+  });
+  return [...result, ...byId.values()];
 }

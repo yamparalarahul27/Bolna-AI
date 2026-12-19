@@ -1,3 +1,5 @@
+import { AgentContext, Recording } from "./calls";
+import { Schedule } from "./schedule";
 import { PhoneIcon } from "@phosphor-icons/react/Phone";
 import { CalendarDotsIcon } from "@phosphor-icons/react/CalendarDots";
 import { CheckIcon } from "@phosphor-icons/react/Check";
@@ -83,10 +85,7 @@ export function Detail({
                   required
                 />
               </label>
-              <label>
-                Date and time (IST)
-                <Input name="due" type="datetime-local" defaultValue={t.due} />
-              </label>
+              <Schedule due={t.due} />
               <label>
                 Reason
                 <Input name="reason" maxLength={500} defaultValue={t.reason} />
@@ -163,6 +162,7 @@ export function Detail({
               (intent.blocked ? l.outcome : "No confirmed signals")}
           </p>
         </section>
+        <AgentContext lead={l} preview={preview} />
         <PersonaCard lead={l} save={savePersona} />
         <h3>Buyer preferences</h3>
         <dl className="grid grid-cols-2 gap-4">
@@ -188,7 +188,7 @@ export function Detail({
         {l.calls.map((c) => (
           <section key={c.id} className="history">
             <strong>
-              {c.status} · {c.duration}s
+              {c.outcome || c.status} · {c.duration}s
             </strong>
             <small>
               {new Date(c.at).toLocaleString("en-IN", {
@@ -197,17 +197,7 @@ export function Detail({
               IST
             </small>
             <p>{c.summary}</p>
-            {c.recording && (
-              <>
-                <small>{preview ? "Simulated call" : "Call recording"}</small>
-                <audio
-                  preload="none"
-                  controls
-                  src={c.recording}
-                  className="mt-2 w-full"
-                />
-              </>
-            )}
+            <Recording call={c} preview={preview} />
             {c.transcript && (
               <details>
                 <summary>View transcript</summary>

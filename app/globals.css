@@ -5,6 +5,8 @@
   --color-primary: #0073ff;
   --color-primary-foreground: white;
   --color-background: white;
+  --color-popover: white;
+  --color-popover-foreground: #17191d;
   --color-foreground: #111;
   --color-muted-foreground: #636973;
   --color-accent: #f2f6fd;
@@ -98,8 +100,8 @@ header {
   border-bottom: 1px solid #e6e9ee;
 }
 .bar,
-nav,
-nav button,
+.bar nav,
+.bar nav button,
 .brand,
 .title,
 .metrics button,
@@ -108,7 +110,7 @@ nav button,
 .sectionTitle button,
 .person,
 .score,
-th button,
+.panel th button,
 .controls,
 .filters,
 .review,
@@ -141,10 +143,10 @@ th button,
   padding-left: 9px;
   margin-left: 4px;
 }
-nav {
+.bar nav {
   gap: 8px;
 }
-nav button,
+.bar nav button,
 .filters button {
   font-size: 14px;
   font-weight: 500;
@@ -154,11 +156,11 @@ nav button,
   color: #545e6d;
   transition: background 0.16s var(--ease-smooth);
 }
-nav button:hover,
+.bar nav button:hover,
 .filters button:hover {
   background: #f5f6f9;
 }
-nav [aria-current],
+.bar nav [aria-current],
 .filters [aria-pressed="true"] {
   color: #0065df;
   background: #eaf3ff;
@@ -270,49 +272,49 @@ main {
 .sectionTitle button:hover {
   text-decoration: underline;
 }
-table {
+.panel table {
   width: 100%;
   border-collapse: collapse;
   white-space: nowrap;
   text-align: left;
   font-size: 13px;
 }
-th,
-td {
+.panel :where(th),
+.panel :where(td) {
   padding: 9px 12px;
   border-top: 1px solid #eef0f3;
   max-width: 260px;
   text-overflow: ellipsis;
   overflow: hidden;
 }
-th {
+.panel th {
   background: #f8f9fb;
   font-size: 12px;
   padding-block: 12px;
   color: #586372;
   font-weight: 500;
 }
-th button {
+.panel th button {
   gap: 4px;
 }
-th svg {
+.panel th svg {
   color: #9ba3ae;
 }
-th:first-child,
-td:first-child {
+.panel th:first-child,
+.panel td:first-child {
   padding-left: 24px;
 }
-td:last-child,
-th:last-child {
+.panel td:last-child,
+.panel th:last-child {
   padding-right: 16px;
   padding-left: 0;
 }
-tbody tr,
+.panel tbody tr,
 .timeline button {
   cursor: pointer;
   transition: background 0.18s var(--ease-smooth);
 }
-tbody tr:hover,
+.panel tbody tr:hover,
 .timeline button:hover,
 .review:hover {
   background: #f6faff;
@@ -524,7 +526,7 @@ summary {
   .controls {
     flex-wrap: wrap;
   }
-  nav button {
+  .bar nav button {
     padding: 8px;
   }
   .trend {
@@ -538,7 +540,7 @@ summary {
     padding: 12px 0;
     gap: 12px;
   }
-  nav {
+  .bar nav {
     order: 3;
     width: 100%;
     justify-content: space-between;
@@ -569,7 +571,7 @@ summary {
   }
 }
 @media (max-width: 620px) {
-  nav button {
+  .bar nav button {
     font-size: 12px;
     flex-direction: column;
     gap: 4px;
@@ -610,8 +612,8 @@ summary {
   strong {
     font-size: 13px;
   }
-  th,
-  td {
+  .panel :where(th),
+  .panel :where(td) {
     padding: 12px 8px;
   }
   .controls {
@@ -657,7 +659,7 @@ table.wide-data[data-view="Leads"] :is(th, td):not(:first-child) {
   .crm-page {
     animation: crm-enter 220ms var(--ease-smooth);
   }
-  nav button {
+  .bar nav button {
     transition:
       background-color 160ms var(--ease-smooth),
       color 160ms var(--ease-smooth);
@@ -671,5 +673,22 @@ table.wide-data[data-view="Leads"] :is(th, td):not(:first-child) {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+@media (max-width: 620px) {
+  .bar nav button {
+    padding-inline: 3px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+}
+@media (min-width: 851px) and (max-width: 1010px) {
+  .bar nav button {
+    padding-inline: 4px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .bar nav {
+    gap: 2px;
   }
 }

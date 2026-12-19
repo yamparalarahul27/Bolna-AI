@@ -35,38 +35,25 @@ import {
 import { Dataset } from "@/components/dataset";
 import { Leads } from "@/components/leads";
 import { PersonaFields, readPersona } from "@/components/persona";
+import { Calls } from "@/components/calls";
 import { Detail } from "@/components/detail";
-import { demo, ist, pending } from "@/lib/demo";
+import { loadDemo, ist, pending } from "@/lib/demo";
 import { emptyTask, type Lead } from "@/lib/leads";
-function loadDemo(): Lead[] {
-  const saved: Lead[] | null = JSON.parse(
-    localStorage.getItem("bolna-demo") || "null",
-  );
-  if (!saved) return demo();
-  const seeds = demo();
-  const byId = new Map(seeds.map((l) => [l.id, l]));
-  const result = saved.map((l) => {
-    const source = byId.get(l.id);
-    byId.delete(l.id);
-    if (
-      !source ||
-      l.context ||
-      !l.calls.some((c) => c.id === source.calls[0].id)
-    )
-      return l;
-    return {
-      ...source,
-      name: l.name,
-      persona: l.persona ?? source.persona,
-      task: l.task,
-    };
-  });
-  return [...result, ...byId.values()];
-}
-const pages = ["Overview", "Leads", "Follow-ups", "Site visits"];
-const nav = [SquaresFourIcon, UsersThreeIcon, CalendarDotsIcon, MapPinIcon];
+const pages = ["Overview", "Leads", "Follow-ups", "Site visits", "Calls"];
+const nav = [
+  SquaresFourIcon,
+  UsersThreeIcon,
+  CalendarDotsIcon,
+  MapPinIcon,
+  PhoneCallIcon,
+];
 const modes = ["Demo", "Sandbox", "Master"];
-const metrics = ["Total leads", "Hot leads", "Follow-ups", "Site visits"];
+const metrics = [
+  "Total leads",
+  "Hot leads",
+  "Follow-ups",
+  "Site visits",
+];
 const icons = [UsersThreeIcon, FireIcon, CalendarDotsIcon, BuildingsIcon];
 const tones = ["#0073ff", "#fe5f5f", "#ff7c17", "#55c336"];
 const groups = [
@@ -421,116 +408,124 @@ export default function Home() {
             })}
           </section>
         )}
-        <div className={overview ? "overview" : ""}>
-          <section className="panel min-w-0">
-            {overview ? (
-              <div className="sectionTitle">
-                <h2>Recent leads</h2>
-                <button onClick={() => navigate(1)}>
-                  View all <ArrowRightIcon />
-                </button>
-              </div>
-            ) : (
-              <div className="controls">
-                <div className="filters">
-                  {(page === 2
-                    ? groups
-                    : page === 1
-                      ? scoreOptions
-                      : ["All"]
-                  ).map((f) => (
-                    <button
-                      aria-pressed={filter === f}
-                      key={f}
-                      onClick={() => filterSet(f)}
-                    >
-                      {page === 2 && f === "All" ? "Open" : f}
+        {page === 4 ? (
+          <Calls key={mode} rows={rows} preview={preview} open={open} />
+        ) : (
+          <div className={overview ? "overview" : ""}>
+            <section className="panel min-w-0">
+              {overview ? (
+                <div className="sectionTitle">
+                  <h2>Recent leads</h2>
+                  <button onClick={() => navigate(1)}>
+                    View all <ArrowRightIcon />
+                  </button>
+                </div>
+              ) : (
+                <div className="controls">
+                  <div className="filters">
+                    {(page === 2
+                      ? groups
+                      : page === 1
+                        ? scoreOptions
+                        : ["All"]
+                    ).map((f) => (
+                      <button
+                        aria-pressed={filter === f}
+                        key={f}
+                        onClick={() => filterSet(f)}
+                      >
+                        {page === 2 && f === "All" ? "Open" : f}
+                      </button>
+                    ))}
+                  </div>
+                  {page === 1 && (
+                    <Dataset
+                      rows={list}
+                      group={groupName}
+                      change={changeGroup}
+                    />
+                  )}
+                  <div className="relative">
+                    <MagnifyingGlassIcon
+                      className="absolute left-3 top-2.5 text-gray-500"
+                      size={16}
+                    />
+                    <Input
+                      className="pl-9"
+                      placeholder="Search leads…"
+                      aria-label="Search leads"
+                      value={search}
+                      onChange={(e) => searchSet(e.target.value)}
+                    />
+                  </div>
+                </div>
+              )}
+              <Leads
+                key={view + filter + search + groupName}
+                group={groupName}
+                rows={list}
+                open={open}
+                view={view}
+              />
+            </section>
+            {overview && (
+              <aside className="panel">
+                <div className="sectionTitle">
+                  <h2>Today’s follow-ups</h2>
+                  <button onClick={() => navigate(2)}>
+                    View all <ArrowRightIcon />
+                  </button>
+                </div>
+                {overdue.length > 0 && (
+                  <button
+                    className="overdue"
+                    onClick={() => navigate(2, "Overdue")}
+                  >
+                    <ClockIcon size={15} />
+                    {overdue.length} overdue <CaretRightIcon size={15} />
+                  </button>
+                )}
+                <div className="timeline">
+                  {today.slice(0, 5).map((l) => (
+                    <button key={l.id} onClick={() => open(l)}>
+                      <time>
+                        {new Date(l.task.due + "+05:30").toLocaleTimeString(
+                          "en-US",
+                          {
+                            hour: "numeric",
+                            minute: "2-digit",
+                            timeZone: "Asia/Kolkata",
+                          },
+                        )}
+                      </time>
+                      <span className="node">
+                        {l.task.action.startsWith("Call") ? (
+                          <PhoneCallIcon size={15} />
+                        ) : (
+                          <CalendarDotsIcon size={15} />
+                        )}
+                      </span>
+                      <span>
+                        <strong>{l.name}</strong>
+                        <small>{l.task.action}</small>
+                      </span>
                     </button>
                   ))}
+                  {!today.length && (
+                    <div className="empty">No follow-ups today</div>
+                  )}
                 </div>
-                {page === 1 && (
-                  <Dataset rows={list} group={groupName} change={changeGroup} />
-                )}
-                <div className="relative">
-                  <MagnifyingGlassIcon
-                    className="absolute left-3 top-2.5 text-gray-500"
-                    size={16}
-                  />
-                  <Input
-                    className="pl-9"
-                    placeholder="Search leads…"
-                    aria-label="Search leads"
-                    value={search}
-                    onChange={(e) => searchSet(e.target.value)}
-                  />
-                </div>
-              </div>
-            )}
-            <Leads
-              key={view + filter + search + groupName}
-              group={groupName}
-              rows={list}
-              open={open}
-              view={view}
-            />
-          </section>
-          {overview && (
-            <aside className="panel">
-              <div className="sectionTitle">
-                <h2>Today’s follow-ups</h2>
-                <button onClick={() => navigate(2)}>
-                  View all <ArrowRightIcon />
-                </button>
-              </div>
-              {overdue.length > 0 && (
                 <button
-                  className="overdue"
-                  onClick={() => navigate(2, "Overdue")}
+                  className="review"
+                  onClick={() => navigate(2, "Unscheduled")}
                 >
-                  <ClockIcon size={15} />
-                  {overdue.length} overdue <CaretRightIcon size={15} />
+                  Unscheduled <b>{tasks.filter((l) => !l.task.due).length}</b>
+                  <CaretRightIcon size={15} />
                 </button>
-              )}
-              <div className="timeline">
-                {today.slice(0, 5).map((l) => (
-                  <button key={l.id} onClick={() => open(l)}>
-                    <time>
-                      {new Date(l.task.due + "+05:30").toLocaleTimeString(
-                        "en-US",
-                        {
-                          hour: "numeric",
-                          minute: "2-digit",
-                          timeZone: "Asia/Kolkata",
-                        },
-                      )}
-                    </time>
-                    <span className="node">
-                      {l.task.action.startsWith("Call") ? (
-                        <PhoneCallIcon size={15} />
-                      ) : (
-                        <CalendarDotsIcon size={15} />
-                      )}
-                    </span>
-                    <span>
-                      <strong>{l.name}</strong>
-                      <small>{l.task.action}</small>
-                    </span>
-                  </button>
-                ))}
-                {!today.length && (
-                  <div className="empty">No follow-ups today</div>
-                )}
-              </div>
-              <button
-                className="review"
-                onClick={() => navigate(2, "Unscheduled")}
-              >
-                Unscheduled <b>{tasks.filter((l) => !l.task.due).length}</b>
-                <CaretRightIcon size={15} />
-              </button>
-            </aside>
-          )}
-        </div>
+              </aside>
+            )}
+          </div>
+        )}
       </main>
       {message && (
         <div role="status" className="toast">

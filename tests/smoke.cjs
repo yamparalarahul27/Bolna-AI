@@ -21,6 +21,24 @@ process.loadEnvFile(".env.local");
     page.on("pageerror", (e) => errors.push(e.message));
     page.setDefaultTimeout(15000);
     const button = (name) => page.getByRole("button", { name, exact: true });
+    const schedule = async (date, hour, minute) => {
+      await button("Follow-up date").click();
+      if (date)
+        await page.locator('td[data-day="' + date + '"] button').click();
+      else await button("Today").click();
+      for (const [name, time] of [
+        ["Hour", hour],
+        ["Minute", minute],
+      ]) {
+        await page.getByRole("combobox", { name, exact: true }).click();
+        await page.getByRole("option", { name: time, exact: true }).click();
+      }
+      assert.ok(
+        (await page.locator("input[name=due]").inputValue()).endsWith(
+          "T" + hour + ":" + minute,
+        ),
+      );
+    };
     await page.goto(base);
     await page.getByText("Recent leads").waitFor();
     await page.getByText("Priya Sharma").first().click();
@@ -29,7 +47,7 @@ process.loadEnvFile(".env.local");
       audio.pause();
     });
     await button("Reschedule").click();
-    await page.locator("input[type=datetime-local]").fill("2026-12-26T18:30");
+    await schedule(null, "18", "35");
     await button("Save follow-up").click();
     await button("Complete").click();
     await page.getByText("Call back · Completed").waitFor();
@@ -86,7 +104,7 @@ process.loadEnvFile(".env.local");
     assert.equal(lookupData.user_data.gender, "Female");
     assert.equal(lookupData.user_data.occupation, undefined);
     await button("Reschedule").click();
-    await page.locator("input[type=datetime-local]").fill("2026-12-22T14:30");
+    await schedule("2026-12-22", "14", "30");
     await button("Save follow-up").click();
     await button("Reschedule").waitFor();
     await button("Cancel task").click();

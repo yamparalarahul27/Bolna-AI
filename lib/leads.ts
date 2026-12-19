@@ -3,6 +3,10 @@ const payload = z.object({
   telephony_data: z.object({ recording_url: z.string().nullish() }).nullish(),
   id: z.string().trim().min(1).max(150),
   status: z.string(),
+  agent_id: z.string().nullish(),
+  agent_number: z.string().nullish(),
+  termination_reason: z.string().nullish(),
+  recording_url: z.string().nullish(),
   user_number: z.string().nullish(),
   context_details: z
     .object({
@@ -33,6 +37,11 @@ export type Call = {
   transcript: string;
   duration: number;
   recording?: string;
+  agent?: string;
+  outcome?: string;
+  reason?: string;
+  context?: Record<string, string>;
+  stages?: string[];
 };
 export function readiness(l: Pick<Lead, "outcome" | "fit" | "timeline">) {
   const blocked = ["Do not contact", "Not interested", "Disqualified"].includes(
@@ -97,6 +106,9 @@ export function callContext(l: Lead) {
       preferred_channel: l.context?.["Preferred channel"],
       best_call_time: l.context?.["Best call time"],
       last_objection: l.objection || undefined,
+      follow_up_ist: l.task.state === "Scheduled" ? l.task.due : undefined,
+      follow_up_reason:
+        l.task.state === "Scheduled" ? l.task.reason || undefined : undefined,
     },
   };
 }
@@ -155,6 +167,7 @@ export type BuyerContext = Partial<Record<ContextKey, string>>;
 export const contextKeys = Object.values(contextGroups).flat();
 export type Lead = {
   context?: BuyerContext;
+  lookupAt?: string;
   persona?: Persona;
   id: string;
   name: string;
@@ -187,6 +200,26 @@ export const emptyTask: Task = {
   action: "",
   reason: "",
 };
+const stages = [
+  "scheduled",
+  "queued",
+  "initiated",
+  "ringing",
+  "in-progress",
+  "call-disconnected",
+];
+export const activeCall = (c: Call) => stages.includes(c.status);
+export function callMetrics(calls: Call[]) {
+  const completed = calls.filter((c) => c.status === "completed");
+  const bookings = completed.filter((c) => c.outcome === "Visit booked").length;
+  return {
+    completed: completed.length,
+    bookings,
+    conversion: completed.length
+      ? ((100 * bookings) / completed.length).toFixed(1) + "%"
+      : "N/A",
+  };
+}
 export function ingest(rows: Lead[], body: unknown) {
   const result = payload.safeParse(body);
   if (!result.success) return "invalid";
@@ -194,6 +227,7 @@ export function ingest(rows: Lead[], body: unknown) {
   const status = e.status.toLowerCase().replace(/_/g, "-");
   if (
     ![
+      ...stages,
       "completed",
       "busy",
       "no-answer",
@@ -206,7 +240,31 @@ export function ingest(rows: Lead[], body: unknown) {
     ].includes(status)
   )
     return "ignored";
-  if (rows.some((l) => l.calls.some((c) => c.id === e.id))) return "duplicate";
+  const owner = rows.find((l) => l.calls.some((c) => c.id === e.id));
+  const previous = owner?.calls.find((c) => c.id === e.id);
+  const interim = stages.includes(status);
+  const audio = e.telephony_data?.recording_url || e.recording_url;
+  const recording = audio?.startsWith("https://") ? audio : undefined;
+  if (previous && !activeCall(previous)) {
+    if (
+      previous.status === status &&
+      ((recording && !previous.recording) ||
+        (e.transcript && !previous.transcript) ||
+        (e.summary && !previous.summary))
+    ) {
+      previous.recording ||= recording;
+      previous.transcript ||= e.transcript || "";
+      previous.summary ||= e.summary || "";
+      return "history";
+    }
+    return "duplicate";
+  }
+  if (
+    previous &&
+    interim &&
+    stages.indexOf(status) <= stages.indexOf(previous.status)
+  )
+    return "duplicate";
   const fields = new Map<string, string>();
   function flatten(obj: Record<string, unknown>) {
     for (const [key, v] of Object.entries(obj)) {
@@ -234,28 +292,58 @@ export function ingest(rows: Lead[], body: unknown) {
   const f = (key: string) => fields.get(tidy(key)) || "";
   const digits = (e.user_number || "").replace(/[^0-9]/g, "");
   const phone =
-    digits.length >= 7 && digits.length <= 15
+    owner?.phone ??
+    (digits.length >= 7 && digits.length <= 15
       ? (digits.length === 10 ? "+91" : "+") + digits
-      : "";
+      : "");
+  if (interim && !phone) return "ignored";
   const id = phone.length >= 7 ? phone : "call-" + e.id;
   const old = rows.find((l) => l.id === id);
   const now = new Date().toISOString();
-  const call = {
+  const recipient = e.context_details?.recipient_data;
+  const echoed = Object.fromEntries(
+    Object.entries(recipient || {})
+      .filter(
+        ([k, v]) =>
+          [
+            "name",
+            "age",
+            "gender",
+            "voice_preference",
+            "preferred_language",
+            "bhk_preference",
+            "preferred_location",
+            "budget",
+            "timeline",
+            "purchase_purpose",
+            "must_have",
+            "preferred_channel",
+            "best_call_time",
+            "last_objection",
+            "follow_up_ist",
+            "follow_up_reason",
+          ].includes(k) && ["string", "number"].includes(typeof v),
+      )
+      .map(([k, v]) => [k, String(v).slice(0, 250)]),
+  );
+  const call: Call = {
+    agent: e.agent_id || previous?.agent || e.agent_number || undefined,
+    reason: e.termination_reason || undefined,
+    context: { ...previous?.context, ...echoed },
+    stages: [...(previous?.stages || []), status],
     id: e.id,
     status,
     at:
       e.created_at && Number.isFinite(Date.parse(e.created_at))
         ? new Date(e.created_at).toISOString()
-        : now,
-    summary: e.summary || f("Call Summary"),
-    transcript: e.transcript || "",
-    recording: e.telephony_data?.recording_url?.startsWith("https://")
-      ? e.telephony_data.recording_url
-      : undefined,
+        : (previous?.at ?? now),
+    summary: e.summary || f("Call Summary") || previous?.summary || "",
+    transcript: e.transcript || previous?.transcript || "",
+    recording: recording || previous?.recording,
     duration: e.conversation_duration || 0,
   };
-  const calls = [call, ...(old?.calls || [])].sort((a, b) =>
-    b.at.localeCompare(a.at),
+  const calls = [call, ...(old?.calls || []).filter((c) => c.id !== e.id)].sort(
+    (a, b) => b.at.localeCompare(a.at),
   );
   const kind = tidy(f("Call Outcome"));
   const outcomes: Record<string, string> = {
@@ -273,6 +361,11 @@ export function ingest(rows: Lead[], body: unknown) {
     status === "completed"
       ? outcomes[kind] || f("Call Outcome") || "Connected"
       : status.replaceAll("-", " ").replace(/^./, (x) => x.toUpperCase());
+  call.outcome = status === "completed" ? outcome : undefined;
+  if (interim && old) {
+    old.calls = calls;
+    return "history";
+  }
   const optOut =
     old?.outcome === "Do not contact" ||
     ["donotcontact", "dndoptout", "dnd", "optout"].includes(
@@ -301,7 +394,7 @@ export function ingest(rows: Lead[], body: unknown) {
     /^(yes|true)$/i.test(f("Follow-up Required")) ||
     tidy(outcome).includes("callback") ||
     validDate(due);
-  const retry = status !== "completed";
+  const retry = !interim && status !== "completed";
   let next = old?.task || emptyTask;
   if (closed) next = { ...next, state: "Cancelled" };
   else if (booked) next = { ...emptyTask, state: "Completed" };
@@ -325,13 +418,13 @@ export function ingest(rows: Lead[], body: unknown) {
     };
   } else if (!retry && /^no$/i.test(f("Follow-up Required")))
     next = { ...emptyTask, state: "Completed" };
-  const recipient = e.context_details?.recipient_data;
   const context: BuyerContext = { ...old?.context };
   for (const key of contextKeys) {
     const value = f(key);
     if (value && value.length <= 200) context[key] = value;
   }
   const lead: Lead = {
+    lookupAt: old?.lookupAt,
     context,
     persona: {
       age:

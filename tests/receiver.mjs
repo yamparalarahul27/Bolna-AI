@@ -146,3 +146,49 @@ test("optional context survives retries and only selected fields reach the agent
   assert.ok(!JSON.stringify(data).includes("Pre-approved"));
   assert.equal(data.own_funds_lakh, undefined);
 });
+import { callMetrics, activeCall } from "../lib/leads.ts";
+test("progress events, out-of-order delivery, late media and historical conversion", () => {
+  const rows = [];
+  const event = {
+    id: "progress",
+    agent_id: "Sales",
+    user_number: lean.user_number,
+  };
+  for (const status of [
+    "queued",
+    "initiated",
+    "ringing",
+    "in-progress",
+    "call-disconnected",
+  ]) {
+    ingest(rows, { ...event, status });
+    assert.equal(rows[0].calls.length, 1);
+    assert.equal(rows[0].task.action, "");
+    assert.ok(activeCall(rows[0].calls[0]));
+  }
+  assert.equal(ingest(rows, { ...event, status: "ringing" }), "duplicate");
+  const completed = {
+    ...event,
+    status: "completed",
+    extracted_data: { Call_Outcome: "Site_Visit_Booked" },
+  };
+  ingest(rows, completed);
+  assert.equal(
+    ingest(rows, {
+      ...completed,
+      telephony_data: { recording_url: "https://example.com/call.mp3" },
+    }),
+    "history",
+  );
+  assert.equal(rows[0].calls[0].recording, "https://example.com/call.mp3");
+  assert.equal(rows[0].calls[0].stages.length, 6);
+  assert.equal(ingest(rows, { ...event, status: "in-progress" }), "duplicate");
+  ingest(rows, { ...event, id: "no", status: "no-answer" });
+  ingest(rows, lean);
+  assert.deepEqual(callMetrics(rows[0].calls), {
+    completed: 2,
+    bookings: 1,
+    conversion: "50.0%",
+  });
+  assert.equal(callMetrics([]).conversion, "N/A");
+});

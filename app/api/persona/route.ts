@@ -9,7 +9,13 @@ export async function POST(req: Request) {
       { error: "Use a phone number with country code" },
       { status: 400 },
     );
-  const lead = (await store(req)).rows.find((l) => l.phone === phone);
+  const { rows } = await store(req, (list) => {
+    const match = list.find((l) => l.phone === phone);
+    if (!match || !callContext(match)) return "blocked";
+    match.lookupAt = new Date().toISOString();
+    return "accepted";
+  });
+  const lead = rows.find((l) => l.phone === phone);
   if (!lead) return Response.json({ error: "Unknown buyer" }, { status: 404 });
   const context = callContext(lead);
   if (!context)

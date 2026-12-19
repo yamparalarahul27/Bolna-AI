@@ -200,6 +200,8 @@ export function previousCalls(i: number, updated: string): Call[] {
     const answered = (i + n) % 3 === 0;
     return {
       id: "demo" + i + "-prior-" + n,
+      agent: "Ananya",
+      outcome: answered ? "Callback requested" : undefined,
       at: new Date(Date.parse(updated) - (n + 1) * 86400000).toISOString(),
       status: answered ? "completed" : n % 2 ? "busy" : "no-answer",
       duration: answered ? 35 + (i % 42) : 0,

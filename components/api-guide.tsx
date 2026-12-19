@@ -73,7 +73,7 @@ export function ApiGuide({ sandbox }: { sandbox: boolean }) {
     base + suffix,
     "Agent Studio → Extractions",
     "Call Summary on",
-    "Trigger on completed",
+    "Trigger on completed for the seven fields. For live activity and missed attempts, leave Trigger on statuses empty to receive all events.",
     "Webhook URL",
     webhook,
     "Header name",
@@ -135,8 +135,9 @@ export function ApiGuide({ sandbox }: { sandbox: boolean }) {
               <code className="text-sm text-[#0065df]">completed</code>
             </div>
             <p className="text-muted-foreground">
-              To capture missed attempts, also select busy, no-answer, canceled
-              and failed.
+              For live call progress and missed attempts, leave the status
+              filter empty to receive all events. Completed alone sends the
+              final result.
             </p>
             <details className="border-t pt-3">
               <summary className="font-medium cursor-pointer">

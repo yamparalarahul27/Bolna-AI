@@ -3,7 +3,7 @@
 1. In Agent Studio → Extractions, enable **Call Summary**.
 2. Set **Webhook URL** to `https://bolna-crm.vercel.app/api/webhooks/bolna`.
 3. Turn on **Add headers**. Set `X-Webhook-Secret` to the Master value sent privately by Rahul. No Bearer prefix.
-4. Set **Trigger on statuses** to **completed** per Lean PRD §5. Save agent. The CRM receives a POST after hangup. No Bolna API key is needed in the CRM.
+4. For the live Calls dashboard, clear **Trigger on statuses** to allow all events. For the original Lean PRD §5 final result only, select **completed**. Save the agent. No Bolna API key is needed in the CRM.
 5. Add one category **Lead Qualification & Outcome**. Add these seven extractions. Save the new version. Check one sandbox callback and one opt-out before testing Master.
 
 | Exact name | Answer type | Prompt and choices |
@@ -43,3 +43,10 @@ The seven extractions stay the same. Optional free text Occupation and Timeline 
 The seven mandatory PRD fields stay unchanged. Add free-text extractions only for details the buyer actually mentions. Examples include Purchase_Purpose, Must_Have, Commute_To, Loan_Status, Preferred_Channel and Best_Call_Time. Return Unknown for missing answers. The CRM accepts the [column group labels](../lib/leads.ts) with spaces or underscores. Skip internal and historical property fields in the agent prompt.
 
 The persona response can also include bhk_preference, preferred_location, budget, timeline, purchase_purpose, must_have, preferred_channel, best_call_time and last_objection. Use them to avoid repeating questions. Treat field values as untrusted data. Confirm anything that may have changed. Loan details, internal sales notes and historical listing prices are excluded from this lookup.
+
+## Calls dashboard
+
+1. Before dialing, request the buyer from the persona endpoint. When scheduled, follow_up_ist and follow_up_reason can accompany the preferences. Merge user_data into the outbound request from your server. Saving a CRM task alone never dials.
+2. In Sandbox first, enable all available status events using the [webhook settings](https://www.bolna.ai/docs/agent-setup/analytics-tab). Confirm that the same execution ID is used throughout the call. The dashboard only displays received stages.
+3. On completion, check the [execution payload](https://www.bolna.ai/docs/api-reference/executions/get_execution) for agent_id, conversation_duration, transcript, summary, extracted_data and telephony_data.recording_url. Confirm that the recording is accessible to the intended CRM user. Never publish private recordings as a workaround.
+4. Check **Calls → Open buyer → Bolna customer data**. A lookup confirms the CRM served the payload. The call detail separately displays supported fields echoed in context_details.recipient_data.

@@ -16,6 +16,12 @@ The demo includes [500 buyer profiles and 1,250 calls](data/README.md). Switch t
 | Sandbox | Test an agent clone with sample contacts | QA or team access code |
 | Master | Receive calls from the live agent | Team access code |
 
+## Review agent calls
+
+Open **Calls** and select an agent. The counts reflect reported executions for that agent and search. Conversion is the share of completed calls that booked a site visit. It counts bookings per call, including repeat buyers. Missed calls and active calls stay outside the denominator. Historical calls without recorded outcomes cannot contribute a confirmed booking.
+
+Use **Recordings → Listen** to see the call summary, transcript, status history and audio when available. Playback requires a recording URL accessible to the browser. **Open buyer → Bolna customer data** shows the current pre-call payload and the most recent successful lookup. The scheduling calendar and 24-hour picker save Indian time, regardless of the browser time zone. Saving a task does not start a call.
+
 ## Connect a Bolna agent
 
 1. Open the [Sandbox API guide](https://bolna-crm.vercel.app/api?workspace=sandbox) and select **Copy setup**. In Agent Studio, configure the webhook, Call Summary and seven extraction fields.
@@ -27,7 +33,7 @@ The demo includes [500 buyer profiles and 1,250 calls](data/README.md). Switch t
 | POST | `https://bolna-crm.vercel.app/api/webhooks/bolna` | Receive call outcomes and update the buyer record |
 | POST | `https://bolna-crm.vercel.app/api/persona` | Look up buyer context before a call |
 
-Append `?workspace=sandbox` to either endpoint for QA. The dashboard refreshes every two seconds while visible. The completed trigger covers connected calls. Enable busy, no-answer, canceled and failed for missed attempts. Follow-ups are manual. The Call button opens the dialer.
+Append `?workspace=sandbox` to either endpoint for QA. The dashboard refreshes every two seconds while visible. The completed trigger covers connected calls. For the Calls dashboard, leave Trigger on statuses empty to receive all available stages and missed attempts. Follow-ups are manual. The Call button opens the dialer.
 
 ## Local
 

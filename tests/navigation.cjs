@@ -13,7 +13,7 @@ const assert = require("node:assert/strict");
     await page.getByText("Recent leads").waitFor();
     assert.equal(
       await page.locator('nav svg[viewBox="0 0 256 256"]').count(),
-      4,
+      5,
     );
     const go = async (name) => {
       await page
@@ -27,7 +27,13 @@ const assert = require("node:assert/strict");
         .locator("main")
         .evaluate((el) => getComputedStyle(el).animationName);
     };
-    for (const name of ["Leads", "Follow-ups", "Site visits", "Overview"]) {
+    for (const name of [
+      "Leads",
+      "Follow-ups",
+      "Site visits",
+      "Calls",
+      "Overview",
+    ]) {
       assert.equal(await go(name), "crm-enter");
     }
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -39,7 +45,7 @@ const assert = require("node:assert/strict");
       ),
     );
     console.log(
-      "Phosphor navigation, four page transitions and reduced motion passed",
+      "Phosphor navigation, five page transitions and reduced motion passed",
     );
   } finally {
     await browser.close();
