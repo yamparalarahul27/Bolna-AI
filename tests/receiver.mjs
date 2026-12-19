@@ -214,3 +214,30 @@ test("Energia context separates buyer needs from verified project facts and carr
   assert.match(data.previous_stopping_point, /callback/);
   assert.equal(rows[0].calls[0].questions, undefined);
 });
+
+test("screening alone is not buyer intent, but a subsequent human reply counts", () => {
+  const event = {
+    id: "screen",
+    user_number: sample.user_number,
+    status: "completed",
+    transcript:
+      "user: If you record your name and reason for calling I'll see if this person is available.\nassistant: Ananya from Mantri.\nuser: Please stay on the line.",
+    extracted_data: { Call_Outcome: "Connected", Lead_Temperature: "Cold" },
+  };
+  const rows = [];
+  ingest(rows, event);
+  assert.equal(rows[0].outcome, "Call screened");
+  assert.equal(rows[0].score, "Unknown");
+  assert.equal(ingest(rows, event), "duplicate");
+  ingest(rows, {
+    ...event,
+    id: "human",
+    transcript: event.transcript + "\nuser: Yes, I have a minute.",
+  });
+  assert.equal(rows[0].outcome, "Connected");
+  const replay = [];
+  ingest(replay, { ...event, transcript: "" });
+  ingest(replay, event);
+  assert.equal(replay[0].calls[0].outcome, "Call screened");
+  assert.equal(replay[0].score, "Unknown");
+});

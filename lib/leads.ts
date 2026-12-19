@@ -266,7 +266,9 @@ const stages = [
 ];
 export const activeCall = (c: Call) => stages.includes(c.status);
 export function callMetrics(calls: Call[]) {
-  const completed = calls.filter((c) => c.status === "completed");
+  const completed = calls.filter(
+    (c) => c.status === "completed" && c.outcome !== "Call screened",
+  );
   const bookings = completed.filter((c) => c.outcome === "Visit booked").length;
   return {
     completed: completed.length,
@@ -332,6 +334,27 @@ export function ingest(rows: Lead[], body: unknown) {
   }
   flatten(e.extracted_data ?? {});
   const f = (key: string) => fields.get(tidy(key)) || "";
+  // Siri may answer before a person picks up. Only override an automated exchange.
+  const replies = (e.transcript || previous?.transcript || "")
+    .split(/\r?\n/)
+    .filter((line) => /^user:/i.test(line.trim()))
+    .map((line) => line.toLowerCase());
+  const screened =
+    status === "completed" &&
+    /name and (?:the )?reason for calling/.test(replies[0] || "") &&
+    /see if this person is available/.test(replies[0]) &&
+    replies.slice(1).every((line) => /stay on the line/.test(line)) &&
+    !["dndoptout", "donotcontact", "optout", "dnd"].includes(
+      tidy(f("Call Outcome")),
+    );
+  const screening = {
+    outcome: "Call screened",
+    summary:
+      "The screening assistant asked for the caller’s name and reason. No buyer conversation was recorded.",
+    leftOff: "Call screening ended before the buyer joined.",
+    nextAction: "Review the recording before trying again.",
+  };
+  if (screened) fields.clear();
   const insights = {
     interest: f("Interest_Trigger") || undefined,
     questions: f("Buyer_Questions") || undefined,
@@ -347,6 +370,23 @@ export function ingest(rows: Lead[], body: unknown) {
       summary: e.summary || f("Call Summary"),
     };
     let enriched = false;
+    if (
+      screened &&
+      previous.outcome !== screening.outcome &&
+      (!previous.outcome || previous.outcome === "Connected")
+    ) {
+      Object.assign(previous, screening);
+      if (owner?.calls[0] === previous && owner.outcome === "Connected") {
+        owner.outcome = screening.outcome;
+        owner.note = screening.nextAction;
+        if (owner.calls.length === 1) {
+          owner.score = "Unknown";
+          if (owner.config === "Not Mentioned") owner.config = "";
+        }
+        owner.updated = new Date().toISOString();
+      }
+      enriched = true;
+    }
     for (const key of Object.keys(extras) as (keyof typeof extras)[]) {
       const value = extras[key];
       if (value && !previous[key]) {
@@ -412,6 +452,19 @@ export function ingest(rows: Lead[], body: unknown) {
   const calls = [call, ...(old?.calls || []).filter((c) => c.id !== e.id)].sort(
     (a, b) => b.at.localeCompare(a.at),
   );
+  if (screened && old) {
+    Object.assign(call, screening);
+    old.calls = calls;
+    if (
+      calls[0] === call &&
+      ["New lead", "Connected", "Call screened"].includes(old.outcome)
+    ) {
+      old.outcome = screening.outcome;
+      old.note = screening.nextAction;
+      old.updated = now;
+    }
+    return "history";
+  }
   const kind = tidy(f("Call Outcome"));
   const outcomes: Record<string, string> = {
     sitevisitbooked: "Visit booked",
@@ -429,6 +482,7 @@ export function ingest(rows: Lead[], body: unknown) {
       ? outcomes[kind] || f("Call Outcome") || "Connected"
       : status.replaceAll("-", " ").replace(/^./, (x) => x.toUpperCase());
   call.outcome = status === "completed" ? outcome : undefined;
+  if (screened) Object.assign(call, screening);
   if (interim && old) {
     old.calls = calls;
     return "history";
@@ -544,7 +598,7 @@ export function ingest(rows: Lead[], body: unknown) {
         : booked
           ? slot || f("Site Visit Time") || "Time pending"
           : f("Site Visit Time") || old?.visit || "",
-    outcome: optOut ? "Do not contact" : outcome,
+    outcome: optOut ? "Do not contact" : screened ? screening.outcome : outcome,
     task: next,
     calls,
     updated: now,

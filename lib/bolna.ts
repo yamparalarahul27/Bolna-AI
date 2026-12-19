@@ -137,6 +137,18 @@ export async function bolna(key: string, path: string, payload?: object) {
         "Bolna is rate limiting requests. Try again later.",
         429,
       );
+    if (response.status === 400 && path === "/call") {
+      const detail = await response.json().catch(() => null);
+      if (
+        String(detail?.message || detail?.detail || "").includes(
+          "Trial accounts can only make calls to verified phone numbers",
+        )
+      )
+        throw new BolnaError(
+          "Verify this number in Bolna first. Trial accounts require SMS verification. Verify and call starts a real call.",
+          422,
+        );
+    }
     if (response.status >= 500) throw Error("Provider unavailable");
     throw new BolnaError(
       "Bolna rejected the request. Check the agent, phone numbers and account balance.",

@@ -165,8 +165,9 @@ export function Calls({
           : filter === "Booked"
             ? c.outcome === "Visit booked"
             : filter === "Completed"
-              ? c.status === "completed"
-              : !activeCall(c) && c.status !== "completed"),
+              ? c.status === "completed" && c.outcome !== "Call screened"
+              : !activeCall(c) &&
+                (c.status !== "completed" || c.outcome === "Call screened")),
   );
   const index = Math.min(page, Math.max(0, Math.ceil(match.length / 20) - 1));
   return (
