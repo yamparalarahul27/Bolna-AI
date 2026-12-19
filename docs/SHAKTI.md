@@ -27,3 +27,7 @@ Log execution ID, time, input, expected, observed and severity. Share the failin
 2. POST to [Sandbox persona](https://bolna-crm-rahul27.vercel.app/api/persona?workspace=sandbox) with the Sandbox header and the buyer's E.164 number in recipient_phone_number. Check the returned user_data. Occupation is excluded. Expect 401 on Master with the Sandbox header, 404 for unknown contacts, 403 for opt-outs and WhatsApp-only leads.
 3. Send the seven-field callback fixture for that number. Expect Warm and 55 intent points. Change age and occupation and verify both scores stay the same. Confirm a visit and a three-month timeline with aligned budget for 100 points.
 4. In Demo, open Leads and filter Recordings. Listen to the three simulated examples and check the transcripts. Do not dial sample numbers.
+
+## Dataset checks
+
+Use a fresh Demo session. Leads should show CSV (500). Change Summary to Financing and search for Pre-approved. Expect 63 matches and a 63-row CSV with all 75 columns. Open a buyer to inspect the financing details and prior call attempts. Clear search and check Buying needs, Property and Sales activity. Verify a missed call has no invented transcript. Compare [the two files](../data/README.md) using Lead ID.

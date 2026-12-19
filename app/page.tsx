@@ -24,6 +24,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { Dataset } from "@/components/dataset";
 import { Leads } from "@/components/leads";
 import { PersonaFields, readPersona } from "@/components/persona";
 import { Detail } from "@/components/detail";
@@ -39,15 +40,17 @@ function loadDemo(): Lead[] {
   const result = saved.map((l) => {
     const source = byId.get(l.id);
     byId.delete(l.id);
-    if (!source || source.name !== l.name) return l;
+    if (
+      !source ||
+      l.context ||
+      !l.calls.some((c) => c.id === source.calls[0].id)
+    )
+      return l;
     return {
       ...source,
-      ...l,
+      name: l.name,
       persona: l.persona ?? source.persona,
-      calls: l.calls.map((c) => ({
-        ...source.calls.find((x) => x.id === c.id),
-        ...c,
-      })),
+      task: l.task,
     };
   });
   return [...result, ...byId.values()];
@@ -142,6 +145,7 @@ export default function Home() {
     [mode, modeSet] = useState("Demo"),
     [page, pageSet] = useState(0),
     [filter, filterSet] = useState("All"),
+    [groupName, changeGroup] = useState("Summary"),
     [search, searchSet] = useState(""),
     [selected, select] = useState(""),
     [popup, pop] = useState(""),
@@ -274,7 +278,12 @@ export default function Home() {
       [
         l.name,
         l.phone,
-        l.persona?.occupation,
+        ...Object.values(l.persona || {}),
+        ...Object.values(l.context || {}),
+        l.timeline,
+        l.task.action,
+        l.visit,
+        ...l.calls.map((c) => c.summary),
         l.location,
         l.config,
         l.outcome,
@@ -434,6 +443,9 @@ export default function Home() {
                     </button>
                   ))}
                 </div>
+                {page === 1 && (
+                  <Dataset rows={list} group={groupName} change={changeGroup} />
+                )}
                 <div className="relative">
                   <Search
                     className="absolute left-3 top-2.5 text-gray-500"
@@ -450,7 +462,8 @@ export default function Home() {
               </div>
             )}
             <Leads
-              key={view + filter + search}
+              key={view + filter + search + groupName}
+              group={groupName}
               rows={list}
               open={open}
               view={view}

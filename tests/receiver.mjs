@@ -120,3 +120,29 @@ test("persona data survives callbacks, cannot change intent or opt-out", () => {
   assert.equal(persona.safeParse({ age: 121 }).success, false);
   assert.equal(persona.safeParse({}).success, true);
 });
+test("optional context survives retries and only selected fields reach the agent", () => {
+  const rows = [];
+  ingest(rows, {
+    ...lean,
+    extracted_data: {
+      ...lean.extracted_data,
+      Preferences: {
+        Purchase_Purpose: "Upgrade",
+        Must_Have: "Power backup",
+        Loan_Status: "Pre-approved",
+        Own_Funds_Lakh: "28",
+      },
+    },
+  });
+  ingest(rows, {
+    id: "retry-context",
+    user_number: lean.user_number,
+    status: "busy",
+  });
+  const data = callContext(rows[0]).user_data;
+  assert.equal(data.purchase_purpose, "Upgrade");
+  assert.equal(data.must_have, "Power backup");
+  assert.equal(rows[0].context["Loan status"], "Pre-approved");
+  assert.ok(!JSON.stringify(data).includes("Pre-approved"));
+  assert.equal(data.own_funds_lakh, undefined);
+});

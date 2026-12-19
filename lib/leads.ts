@@ -69,6 +69,9 @@ export type Persona = z.infer<typeof persona>;
 export function callContext(l: Lead) {
   if (
     !l.phone ||
+    /^(whatsapp only|do not contact|none|email only)$/i.test(
+      l.context?.["Preferred channel"] || "",
+    ) ||
     [
       "Do not contact",
       "WhatsApp only",
@@ -85,10 +88,73 @@ export function callContext(l: Lead) {
       gender: l.persona?.gender,
       voice_preference: l.persona?.voice,
       preferred_language: l.language || undefined,
+      bhk_preference: l.config || undefined,
+      preferred_location: l.location || undefined,
+      budget: l.budget || undefined,
+      timeline: l.timeline || undefined,
+      purchase_purpose: l.context?.["Purchase purpose"],
+      must_have: l.context?.["Must have"],
+      preferred_channel: l.context?.["Preferred channel"],
+      best_call_time: l.context?.["Best call time"],
+      last_objection: l.objection || undefined,
     },
   };
 }
+export const contextGroups = {
+  "Buying needs": [
+    "Purchase purpose",
+    "Current home",
+    "Buying with",
+    "Alternate area",
+    "Minimum area sqft",
+    "Facing",
+    "Floor preference",
+    "Parking spaces",
+    "Must have",
+    "Commute to",
+    "Max commute min",
+    "Move preference",
+  ],
+  Financing: [
+    "Funding method",
+    "Loan status",
+    "Down payment status",
+    "Existing sale needed",
+    "Payment preference",
+    "Cost concern",
+    "Budget ceiling lakh",
+    "Own funds lakh",
+    "Loan needed lakh",
+  ],
+  "Sales activity": [
+    "Lead source",
+    "Campaign",
+    "Assigned rep",
+    "Enquiry date",
+    "Preferred channel",
+    "Best call time",
+    "Material requested",
+    "Site visit preference",
+    "Shortlisted homes",
+    "Next question",
+  ],
+  Property: [
+    "Listing source",
+    "Source row",
+    "Area basis",
+    "Bathrooms",
+    "Balconies",
+    "Historical availability",
+    "Listing price lakh",
+    "Listing INR per sqft",
+  ],
+} as const;
+export type ContextKey =
+  (typeof contextGroups)[keyof typeof contextGroups][number];
+export type BuyerContext = Partial<Record<ContextKey, string>>;
+export const contextKeys = Object.values(contextGroups).flat();
 export type Lead = {
+  context?: BuyerContext;
   persona?: Persona;
   id: string;
   name: string;
@@ -260,7 +326,13 @@ export function ingest(rows: Lead[], body: unknown) {
   } else if (!retry && /^no$/i.test(f("Follow-up Required")))
     next = { ...emptyTask, state: "Completed" };
   const recipient = e.context_details?.recipient_data;
+  const context: BuyerContext = { ...old?.context };
+  for (const key of contextKeys) {
+    const value = f(key);
+    if (value && value.length <= 200) context[key] = value;
+  }
   const lead: Lead = {
+    context,
     persona: {
       age:
         old?.persona?.age ??

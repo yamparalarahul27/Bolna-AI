@@ -653,3 +653,20 @@ summary {
     max-width: 124px;
   }
 }
+.controls {
+  flex-wrap: wrap;
+}
+.wide-data :is(th, td):first-child {
+  position: sticky;
+  left: 0;
+  background: white;
+  box-shadow: 1px 0 #eef0f3;
+  z-index: 1;
+}
+.wide-data th:first-child {
+  background: #f8f9fb;
+}
+table.wide-data[data-view="Leads"] :is(th, td):not(:first-child) {
+  padding-inline: 12px;
+  max-width: 260px;
+}

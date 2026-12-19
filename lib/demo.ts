@@ -1,3 +1,4 @@
+import { exampleContext, previousCalls } from "./examples";
 import homes from "./properties.json";
 import scripts from "./dialogues.json";
 import type { Lead } from "./leads";
@@ -6,9 +7,8 @@ export const ist = (when = Date.now()) =>
 export const pending = (l: Lead) =>
   l.task.state === "Scheduled" ||
   (l.task.state === "Unscheduled" && !!l.task.action);
-export function demo(): Lead[] {
-  const day = (offset: number) =>
-    ist(Date.now() + offset * 86400000).slice(0, 10);
+export function demo(now = Date.now()): Lead[] {
+  const day = (offset: number) => ist(now + offset * 86400000).slice(0, 10);
   const people = [
     [
       "Aarav Mehta",
@@ -148,14 +148,14 @@ export function demo(): Lead[] {
       " ",
     );
   const last =
-    "Menon Khanna Shah Kumar Pillai Reddy Bansal Singh Desai Kulkarni".split(
+    "Menon Khanna Shah Kumar Pillai Reddy Bansal Singh Desai Kulkarni Bose Sethi Shetty Roy Gupta Patil Arora Sinha Sen Soni Yadav Chawla Mishra Anand Babu Ghosh Bhatia Naidu".split(
       " ",
     );
   for (const [i, h] of homes.entries()) {
     const name =
       first[i % first.length] +
       " " +
-      last[(i + Math.floor(i / first.length)) % last.length];
+      last[((i % first.length) + Math.floor(i / first.length)) % last.length];
     const [score, outcome, time, action, reason] = [
       ["Hot", "Visit booked", "", "", ""],
       [
@@ -189,11 +189,19 @@ export function demo(): Lead[] {
       ],
       ["Unknown", "No answer", "?", "Review retry", "No response"],
     ][i % 13];
+    const ceiling = Math.round(
+      h.lakhs *
+        (outcome === "Disqualified"
+          ? 0.87
+          : outcome === "Visit booked"
+            ? 1.06
+            : 0.9 + ((i * 17) % 26) / 100),
+    );
     people.push([
       name,
       h.area,
       h.bhk,
-      h.lakhs >= 100 ? (h.lakhs / 100).toFixed(2) + " Cr" : h.lakhs + " L",
+      ceiling >= 100 ? (ceiling / 100).toFixed(2) + " Cr" : ceiling + " L",
       score,
       outcome,
       time,
@@ -222,7 +230,7 @@ export function demo(): Lead[] {
                 : reason;
 
       const updated = new Date(
-        Date.now() -
+        now -
           ([2, 8, 16, 26, 43, 64, 120, 240, 320, 450, 600, 725][i] ??
             780 + (i - 12) * 75) *
             60000,
@@ -235,7 +243,25 @@ export function demo(): Lead[] {
             "T" +
             time
           : "";
+      const amount = parseFloat(cost) * (cost.includes("Cr") ? 100 : 1);
+      const context = exampleContext(
+        i,
+        home,
+        amount,
+        location,
+        outcome,
+        updated,
+      );
+      if (context["Down payment status"])
+        context["Existing sale needed"] =
+          context["Down payment status"] === "Awaiting sale" ? "Yes" : "No";
       return {
+        context,
+        note: action
+          ? [action, reason].filter(Boolean).join(" · ")
+          : visit
+            ? "Confirm visit details"
+            : undefined,
         id: phone,
         persona: {
           occupation: [
@@ -272,8 +298,7 @@ export function demo(): Lead[] {
         sqft: home?.sqft,
         language: missed ? "" : i % 3 === 0 && i > 2 ? "Hinglish" : "English",
         fit:
-          parseFloat(cost) * (cost.includes("Cr") ? 100 : 1) >=
-          (config === "2 BHK" ? 115 : 158)
+          amount >= (home?.lakhs ?? (config === "2 BHK" ? 115 : 158))
             ? "Aligned"
             : "Below range",
         location,
@@ -283,7 +308,12 @@ export function demo(): Lead[] {
         outcome,
         updated,
         visit,
-        timeline: i % 2 ? "6 months" : "3 months",
+        timeline:
+          missed || outcome === "Do not contact"
+            ? ""
+            : i % 2
+              ? "6 months"
+              : "3 months",
         objection,
         task: { due, action, reason, state: due ? "Scheduled" : "Unscheduled" },
         calls: [
@@ -315,6 +345,7 @@ export function demo(): Lead[] {
                 : 26 + ((i * 41) % 142),
             at: updated,
           },
+          ...previousCalls(i, updated),
         ],
       };
     },

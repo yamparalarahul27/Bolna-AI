@@ -1,3 +1,4 @@
+import { ContextDetails } from "./dataset";
 import { readiness } from "@/lib/leads";
 import { PersonaCard } from "./persona";
 import { useState } from "react";
@@ -178,6 +179,7 @@ export function Detail({
             </div>
           ))}
         </dl>
+        <ContextDetails lead={l} />
         <h3>Call history ({l.calls.length})</h3>
         {l.calls.map((c) => (
           <section key={c.id} className="history">

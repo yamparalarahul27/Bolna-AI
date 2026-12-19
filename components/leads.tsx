@@ -18,7 +18,7 @@ import {
   Snowflake,
   Clock3,
 } from "lucide-react";
-import { readiness, type Lead } from "@/lib/leads";
+import { contextGroups, readiness, type Lead } from "@/lib/leads";
 import { pending, ist } from "@/lib/demo";
 import { Button } from "./ui/button";
 export const fmt = (d: string) =>
@@ -85,10 +85,12 @@ function age(l: Lead) {
 export function Leads({
   rows,
   view,
+  group,
   open,
 }: {
   rows: Lead[];
   view: string;
+  group: string;
   open: (l: Lead) => void;
 }) {
   const [sorting, set] = useState<SortingState>([]);
@@ -217,6 +219,22 @@ export function Leads({
       </span>
     ),
   });
+  if (view === "Leads" && group !== "Summary") {
+    const keys = contextGroups[group as keyof typeof contextGroups];
+    cols.splice(
+      1,
+      cols.length - 1,
+      ...keys.map((key): ColumnDef<Lead> => ({
+        header: key,
+        accessorFn: (l) => {
+          const v = l.context?.[key];
+          return v && /^\d+(\.\d+)?$/.test(v) ? Number(v) : v || undefined;
+        },
+        sortUndefined: "last",
+        cell: (c) => c.getValue<string | number>() ?? "·",
+      })),
+    );
+  }
   const table = useReactTable({
     data: rows,
     columns: cols,
@@ -232,7 +250,10 @@ export function Leads({
   return (
     <>
       <div className="overflow-x-auto">
-        <table data-view={view}>
+        <table
+          data-view={view}
+          className={view === "Leads" && group !== "Summary" ? "wide-data" : ""}
+        >
           <thead>
             <tr>
               {table.getHeaderGroups()[0].headers.map((h) => {

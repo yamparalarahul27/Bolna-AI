@@ -1,0 +1,74 @@
+import { Download } from "lucide-react";
+import { contextGroups, type Lead } from "@/lib/leads";
+import { csv, leadRows } from "@/lib/export";
+import { Button } from "./ui/button";
+
+export function Dataset({
+  rows,
+  group,
+  change,
+}: {
+  rows: Lead[];
+  group: string;
+  change: (v: string) => void;
+}) {
+  return (
+    <div className="flex gap-2 items-center">
+      <select
+        className="rounded-md border bg-white text-sm h-9 px-2"
+        aria-label="Column group"
+        value={group}
+        onChange={(e) => change(e.target.value)}
+      >
+        {["Summary", ...Object.keys(contextGroups)].map((g) => (
+          <option key={g}>{g}</option>
+        ))}
+      </select>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={!rows.length}
+        onClick={() => {
+          const url = URL.createObjectURL(
+            new Blob(["\uFEFF", csv(leadRows(rows))], {
+              type: "text/csv;charset=utf-8",
+            }),
+          );
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = "crm-leads-" + rows.length + ".csv";
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+        }}
+      >
+        <Download />
+        CSV ({rows.length})
+      </Button>
+    </div>
+  );
+}
+export function ContextDetails({ lead }: { lead: Lead }) {
+  return (
+    <>
+      {Object.entries(contextGroups).map(([label, keys]) => {
+        const available = keys.filter((key) => lead.context?.[key]);
+        if (!available.length) return null;
+        return (
+          <details key={label} className="border-t pt-3">
+            <summary className="text-sm font-semibold cursor-pointer">
+              {label} · {available.length}
+            </summary>
+            <dl className="grid grid-cols-2 gap-4 mt-3">
+              {available.map((key) => (
+                <div key={key}>
+                  <dt>{key}</dt>
+                  <dd>{lead.context?.[key]}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+        );
+      })}
+    </>
+  );
+}
