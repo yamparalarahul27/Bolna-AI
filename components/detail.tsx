@@ -9,7 +9,7 @@ import { CalendarDotsIcon } from "@phosphor-icons/react/CalendarDots";
 import { CheckIcon } from "@phosphor-icons/react/Check";
 import { ClockIcon } from "@phosphor-icons/react/Clock";
 import { ContextDetails } from "./dataset";
-import { readiness, callContext } from "@/lib/leads";
+import { readiness, callContext, lastConversation } from "@/lib/leads";
 import { PersonaCard } from "./persona";
 import { useState, useEffect } from "react";
 
@@ -82,6 +82,15 @@ function Buyer({
     [busy, wait] = useState(false);
   const t = l.task;
   const intent = readiness(l);
+  const last = lastConversation(l);
+  const brief = Object.entries({
+    "Looking for": [l.config, l.budget, l.timeline].filter(Boolean).join(" · "),
+    "Open questions": last?.questions,
+    "Main concern": l.objection,
+    "Next step": pending(l)
+      ? [t.action, t.reason].filter(Boolean).join(" · ")
+      : last?.nextAction,
+  }).filter(([, value]) => value);
   async function send(next: Task) {
     wait(true);
     warn("");
@@ -104,6 +113,19 @@ function Buyer({
         <span>{l.outcome}</span>
         <AiCall lead={l} workspace={workspace} />
       </div>
+      {last && brief.length > 0 && callContext(l) && (
+        <section className="panel p-4 mb-5">
+          <h2>Before the next call</h2>
+          <dl className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(190px,1fr))]">
+            {brief.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd className="mt-1 text-sm leading-relaxed">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
       <div className="grid gap-5 items-start min-[1180px]:grid-cols-[minmax(0,1.65fr)_minmax(350px,1fr)]">
         <div className="contents min-[1180px]:grid gap-5 min-w-0">
           <Conversation

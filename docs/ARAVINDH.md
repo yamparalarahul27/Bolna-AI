@@ -6,24 +6,26 @@ For outbound calls, open [Master Integrations](https://bolna-crm.vercel.app/inte
 2. Set **Webhook URL** to `https://bolna-crm.vercel.app/api/webhooks/bolna`.
 3. Turn on **Add headers**. Set `X-Webhook-Secret` to the Master value from **Copy webhook secret**. No Bearer prefix.
 4. For the live Calls dashboard, clear **Trigger on statuses** to allow all events. For the original Lean PRD §5 final result only, select **completed**. Save the agent. Incoming webhooks use the webhook secret. Outbound calls use the stored API key.
-5. Add one category **Lead Qualification & Outcome**. Add these ten extractions. Save the new version. Check one sandbox callback and one opt-out before testing Master.
+5. Add one category **Lead Qualification & Outcome**. Add these twelve extractions. Save the new version. Check one sandbox callback and one opt-out before testing Master.
 
 | Exact name | Answer type | Prompt and choices |
 | --- | --- | --- |
-| Call_Outcome | Pre-defined | Choose the buyer's final outcome. Explicit opt-out overrides all. Choices: Site_Visit_Booked, Callback_Requested, WhatsApp_Only, Disqualified, Not_Interested, DND_Opt_Out |
-| Lead_Temperature | Pre-defined | Hot for a confirmed visit or strong intent, Warm for active interest, Cold for low intent, Dead for disqualification or refusal. Choices: Hot, Warm, Cold, Dead |
-| BHK_Preference | Pre-defined | Use the buyer's latest preference. Choices: 2BHK, 2.5BHK, 3BHK, Undecided, Not_Mentioned |
-| Budget_Fit | Pre-defined | Use Unknown unless sales has supplied a current verified price and the buyer stated a budget. Choices: Aligned, Below_Range, Unknown |
-| Final_Slot_Or_Callback | Free Text | Return only the final confirmed visit or callback in YYYY-MM-DD HH:mm IST, using the call date in Bengaluru. Discard all superseded times. If incomplete, keep the buyer's exact phrase. If absent, return Unknown. |
+| Call_Outcome | Pre-defined | Use Callback_Requested only when the buyer explicitly requests or accepts a callback, and Site_Visit_Booked only for an agreed visit. An agent suggestion, a vague acknowledgement or silence is not consent. Use Connected for an undecided conversation. Explicit opt-out overrides all. Options include Site_Visit_Booked, Callback_Requested, WhatsApp_Only, Disqualified, Not_Interested, DND_Opt_Out, Connected |
+| Lead_Temperature | Pre-defined | Hot for a confirmed visit or strong intent, Warm for active interest, Cold for low intent, Dead for disqualification or refusal. Options include Hot, Warm, Cold, Dead |
+| BHK_Preference | Pre-defined | Capture the buyer’s requested layout. Keep 2 BHK distinct from Energia’s 2.5 BHK. Never substitute a different layout. Options include 2BHK, 2.5BHK, 3BHK, Undecided, Not_Mentioned |
+| Budget_Fit | Pre-defined | Use only a current price verified by the sales team. Without that price or a buyer budget, return Unknown. Options include Aligned, Below_Range, Unknown |
+| Final_Slot_Or_Callback | Free Text | Return only the final time explicitly requested or accepted by the buyer in YYYY-MM-DD HH:mm IST using the Bengaluru call date. If the buyer gives a partial time keep their exact phrase. An unanswered proposal, silence, or a vague acknowledgement is not acceptance. Return Unknown without confirmation. |
 | Primary_Objection | Free Text | The buyer's main concern in a short phrase or Unknown. |
-| Next_Action_For_Human_Rep | Free Text | One short action for sales. Respect a WhatsApp-only request or refusal. Never invent an appointment. |
-| Interest_Trigger | Free Text | Identify the specific feature that sparked an explicit positive buyer reaction. Return Unknown if absent. |
-| Buyer_Questions | Free Text | List only questions asked by the buyer, one per line. Return Unknown if absent. |
-| Conversation_Left_Off | Free Text | Capture the last confirmed discussion point and any unresolved issue. Return Unknown if unclear. |
+| Next_Action_For_Human_Rep | Free Text | One short, specific next step for the human sales rep, based on the buyer’s words. If a proposed slot was not explicitly accepted, say to confirm the time first. Respect channel preferences and opt-outs. |
+| Interest_Trigger | Free Text | What specifically sparked the buyer’s interest? Use their stated reaction. Never infer interest from a feature the agent mentioned. Return Unknown if absent. |
+| Buyer_Questions | Free Text | List the questions the buyer actually asked, including unresolved ones. Separate them with line breaks. Return Unknown if absent. |
+| Conversation_Left_Off | Free Text | Summarize the last point reached and what remains unresolved in one sentence. For an interruption, state the last confirmed topic. Return Unknown if unclear. |
+| Budget | Free Text | Extract only the buyer’s stated property budget or range with currency and units, e.g. ₹2 crore. Never infer from the project or quote. Return Unknown if absent. |
+| Timeline | Free Text | When does the buyer want to buy or move in? Keep the stated timeframe and distinguish moving in from buying. Exclude callback or visit dates. Return Unknown if absent. |
 
-Optional: pass buyer name in recipient data as `name`. Optional extractions `Preferred_Language`, `Budget`, `Timeline`, `Preferred Location` and `Customer Name` can enrich the row. The original seven fields still work. The last three provide additional profile details. The agent should confirm the exact date and time aloud.
+Pass the buyer name in recipient data as `name`. Optional extractions `Preferred_Language`, `Preferred Location` and `Customer Name` can enrich the row. Wait for the buyer to confirm the exact date and time before closing.
 
-The sandbox uses a different header and `?workspace=sandbox`. Verify both on import. Use Send test on that clone. A generic test may have no custom fields. Use a completed test conversation to verify the ten answers.
+The sandbox uses a different header and `?workspace=sandbox`. Verify both on import. Use Send test on that clone. A generic test may have no custom fields. Use a completed test conversation to verify the twelve answers.
 
 With completed only, a phone that never connects may produce no webhook. To track those attempts too, additionally select busy, no-answer, canceled and failed. These create review tasks, never automatic redials.
 

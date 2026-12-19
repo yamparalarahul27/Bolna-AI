@@ -2,14 +2,15 @@
   {
     "name": "Call_Outcome",
     "kind": "Pre-defined",
-    "prompt": "Choose the buyer's final outcome. Explicit opt-out overrides all.",
+    "prompt": "Use Callback_Requested only when the buyer explicitly requests or accepts a callback, and Site_Visit_Booked only for an agreed visit. An agent suggestion, a vague acknowledgement or silence is not consent. Use Connected for an undecided conversation. Explicit opt-out overrides all.",
     "options": [
       "Site_Visit_Booked",
       "Callback_Requested",
       "WhatsApp_Only",
       "Disqualified",
       "Not_Interested",
-      "DND_Opt_Out"
+      "DND_Opt_Out",
+      "Connected"
     ]
   },
   {
@@ -48,7 +49,7 @@
   {
     "name": "Final_Slot_Or_Callback",
     "kind": "Free Text",
-    "prompt": "Return only the final confirmed visit or callback in YYYY-MM-DD HH:mm IST, using the call date in Bengaluru. Discard all superseded times. If incomplete, keep the buyer's exact phrase. If absent, return Unknown.",
+    "prompt": "Return only the final time explicitly requested or accepted by the buyer in YYYY-MM-DD HH:mm IST using the Bengaluru call date. If the buyer gives a partial time keep their exact phrase. An unanswered proposal, silence, or a vague acknowledgement is not acceptance. Return Unknown without confirmation.",
     "options": []
   },
   {
@@ -60,7 +61,7 @@
   {
     "name": "Next_Action_For_Human_Rep",
     "kind": "Free Text",
-    "prompt": "One short action for sales. Respect a WhatsApp-only request or refusal. Never invent an appointment.",
+    "prompt": "One short, specific next step for the human sales rep, based on the buyer’s words. If a proposed slot was not explicitly accepted, say to confirm the time first. Respect channel preferences and opt-outs.",
     "options": []
   },
   {
@@ -79,6 +80,18 @@
     "name": "Conversation_Left_Off",
     "kind": "Free Text",
     "prompt": "Summarize the last point reached and what remains unresolved in one sentence. For an interruption, state the last confirmed topic. Return Unknown if unclear.",
+    "options": []
+  },
+  {
+    "name": "Budget",
+    "kind": "Free Text",
+    "prompt": "Extract only the buyer’s stated property budget or range with currency and units, e.g. ₹2 crore. Never infer from the project or quote. Return Unknown if absent.",
+    "options": []
+  },
+  {
+    "name": "Timeline",
+    "kind": "Free Text",
+    "prompt": "When does the buyer want to buy or move in? Keep the stated timeframe and distinguish moving in from buying. Exclude callback or visit dates. Return Unknown if absent.",
     "options": []
   }
 ]

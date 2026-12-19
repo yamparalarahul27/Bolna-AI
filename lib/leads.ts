@@ -99,10 +99,13 @@ export const agentBrief = [
   "The buyer's budget and preferred area are their needs. Never present them as project facts. Refer prices, payment terms, possession dates, sizes, facing, availability and travel times to sales for verification. Do not promise a slot without confirmation.",
   "Offer a visit or a callback. Confirm the date and time in IST.",
 ].join("\n");
-export function callContext(l: Lead) {
-  const last = l.calls.find(
+export function lastConversation(l: Lead) {
+  return l.calls.find(
     (c) => c.status === "completed" && c.outcome !== "Call screened",
   );
+}
+export function callContext(l: Lead) {
+  const last = lastConversation(l);
   if (
     !l.phone ||
     /^(whatsapp only|do not contact|none|email only)$/i.test(
@@ -138,7 +141,10 @@ export function callContext(l: Lead) {
         interest: last?.interest,
         questions: last?.questions,
         left_off: last?.leftOff,
-        next_action: last?.nextAction,
+        next_action:
+          l.task.state === "Unscheduled" && l.task.action
+            ? [l.task.action, l.task.reason].filter(Boolean).join(". ")
+            : last?.nextAction,
         objection: l.objection || undefined,
         follow_up: confirmedFollowUp ? l.task.due : undefined,
       }),

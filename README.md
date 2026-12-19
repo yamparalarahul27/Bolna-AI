@@ -37,7 +37,7 @@ The call sends the dialable number in `recipient_phone_number`, the name as `lea
 ## Connect a Bolna agent
 
 1. Open [Integrations](https://bolna-crm.vercel.app/integrations?workspace=sandbox), choose the workspace and sign in. Enter the Agent ID and Bolna API key. Optionally enter a Bolna outbound number with its country code. **Verify and connect** checks access without dialing. Each workspace shares one connection among its signed-in users.
-2. Open the [Sandbox API guide](https://bolna-crm.vercel.app/api?workspace=sandbox) and select **Copy setup**. In Agent Studio, configure the webhook, Call Summary and ten extraction fields.
+2. Open the [Sandbox API guide](https://bolna-crm.vercel.app/api?workspace=sandbox) and select **Copy setup**. In Agent Studio, configure the webhook, Call Summary and twelve extraction fields.
 3. Copy the URL and webhook secret from Integrations. Set the `X-Webhook-Secret` header in Bolna to the private Sandbox secret. Each workspace has its own webhook secret, separate from the CRM sign-in code.
 4. Test a callback and an opt-out. Check the results in Sandbox before switching to the [Master configuration](https://bolna-crm.vercel.app/api).
 
