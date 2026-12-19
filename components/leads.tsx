@@ -8,6 +8,7 @@ import {
   type SortingState,
 } from "@tanstack/react-table";
 import {
+  AudioLines,
   ArrowDown,
   ArrowUp,
   ChevronsUpDown,
@@ -17,7 +18,7 @@ import {
   Snowflake,
   Clock3,
 } from "lucide-react";
-import type { Lead } from "@/lib/leads";
+import { readiness, type Lead } from "@/lib/leads";
 import { pending, ist } from "@/lib/demo";
 import { Button } from "./ui/button";
 export const fmt = (d: string) =>
@@ -103,7 +104,10 @@ export function Leads({
       cell: ({ row: { original: l } }) => (
         <>
           {l.config || "·"}
-          <small>{l.location}</small>
+          <small>
+            {l.location}
+            {l.sqft ? " · " + l.sqft + " ft²" : ""}
+          </small>
         </>
       ),
     },
@@ -112,7 +116,7 @@ export function Leads({
       accessorKey: "budget",
       cell: (c) => (
         <>
-          {c.row.original.budget || c.row.original.fit || "·"}
+          <span>{c.row.original.budget || c.row.original.fit || "·"}</span>
           <small>{c.row.original.budget && c.row.original.fit}</small>
         </>
       ),
@@ -142,7 +146,12 @@ export function Leads({
       header: "Outcome",
       accessorKey: "outcome",
       cell: ({ row: { original: l } }) => (
-        <span className="outcome">{l.outcome}</span>
+        <>
+          <span className="outcome">{l.outcome}</span>
+          {view === "Overview" && (
+            <small>{l.visit || (pending(l) ? fmt(l.task.due) : "")}</small>
+          )}
+        </>
       ),
     });
   if (view === "Leads" || view === "Follow-ups")
@@ -166,10 +175,47 @@ export function Leads({
           "·"
         ),
     });
+  if (view === "Leads") {
+    cols.splice(1, 0, {
+      header: "Persona",
+      cell: (c) => (
+        <>
+          {c.getValue<string>()}
+          <small>{c.row.original.persona?.occupation}</small>
+        </>
+      ),
+      accessorFn: (l) =>
+        [l.persona?.gender, l.persona?.age].filter(Boolean).join(" · ") || "·",
+    });
+    cols.push(
+      {
+        header: "Intent",
+        accessorFn: (l) => readiness(l).points,
+        cell: (c) =>
+          readiness(c.row.original).blocked
+            ? "Closed"
+            : c.getValue<number>() + "/100",
+      },
+      { header: "Objection", accessorFn: (l) => l.objection || "·" },
+      { header: "Language", accessorFn: (l) => l.language || "·" },
+      { header: "Calls", accessorFn: (l) => l.calls.length },
+    );
+  }
   cols.push({
     header: "Last call",
     accessorFn: (l) => l.calls[0]?.at || "",
-    cell: (c) => <span className="muted">{age(c.row.original)}</span>,
+    cell: (c) => (
+      <span className="muted inline-flex items-center gap-1">
+        {c.row.original.calls[0]?.recording && (
+          <AudioLines
+            size={15}
+            className="text-primary"
+            aria-label="Recording available"
+          />
+        )}
+        {age(c.row.original)}
+      </span>
+    ),
   });
   const table = useReactTable({
     data: rows,
@@ -186,7 +232,7 @@ export function Leads({
   return (
     <>
       <div className="overflow-x-auto">
-        <table>
+        <table data-view={view}>
           <thead>
             <tr>
               {table.getHeaderGroups()[0].headers.map((h) => {

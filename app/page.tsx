@@ -25,9 +25,33 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Leads } from "@/components/leads";
+import { PersonaFields, readPersona } from "@/components/persona";
 import { Detail } from "@/components/detail";
 import { demo, ist, pending } from "@/lib/demo";
 import { emptyTask, type Lead } from "@/lib/leads";
+function loadDemo(): Lead[] {
+  const saved: Lead[] | null = JSON.parse(
+    localStorage.getItem("bolna-demo") || "null",
+  );
+  if (!saved) return demo();
+  const seeds = demo();
+  const byId = new Map(seeds.map((l) => [l.id, l]));
+  const result = saved.map((l) => {
+    const source = byId.get(l.id);
+    byId.delete(l.id);
+    if (!source || source.name !== l.name) return l;
+    return {
+      ...source,
+      ...l,
+      persona: l.persona ?? source.persona,
+      calls: l.calls.map((c) => ({
+        ...source.calls.find((x) => x.id === c.id),
+        ...c,
+      })),
+    };
+  });
+  return [...result, ...byId.values()];
+}
 const pages = ["Overview", "Leads", "Follow-ups", "Site visits"];
 const nav = [LayoutGrid, UsersRound, CalendarClock, MapPin];
 const modes = ["Demo", "Sandbox", "Master"];
@@ -43,7 +67,15 @@ const groups = [
   "Completed",
   "Cancelled",
 ];
-const scoreOptions = ["All", "Hot", "Warm", "Cold", "Dead", "Unknown"];
+const scoreOptions = [
+  "All",
+  "Hot",
+  "Warm",
+  "Cold",
+  "Dead",
+  "Unknown",
+  "Recordings",
+];
 function group(l: Lead, now: string) {
   if (!pending(l)) return l.task.action ? l.task.state : "";
   return !l.task.due
@@ -123,10 +155,7 @@ export default function Home() {
     const m = modes.includes(stored) ? stored : "Demo";
     tick(ist());
     modeSet(m);
-    if (m === "Demo")
-      setRows(
-        JSON.parse(localStorage.getItem("bolna-demo") || "null") || demo(),
-      );
+    if (m === "Demo") setRows(loadDemo());
     const handle = setInterval(() => tick(ist()), 15000);
     return () => clearInterval(handle);
   }, []);
@@ -193,10 +222,7 @@ export default function Home() {
   async function enter(m: string, code?: string) {
     warn("");
     if (m === "Demo") {
-      switchTo(
-        m,
-        JSON.parse(localStorage.getItem("bolna-demo") || "null") || demo(),
-      );
+      switchTo(m, loadDemo());
       return;
     }
     try {
@@ -240,10 +266,25 @@ export default function Home() {
           ? pools[1]
           : filter === "All"
             ? rows
-            : rows.filter((l) => l.score === filter);
+            : filter === "Recordings"
+              ? rows.filter((l) => l.calls.some((c) => c.recording))
+              : rows.filter((l) => l.score === filter);
   if (search)
     list = list.filter((l) =>
-      [l.name, l.phone, l.location, l.config, l.outcome, l.task.reason]
+      [
+        l.name,
+        l.phone,
+        l.persona?.occupation,
+        l.location,
+        l.config,
+        l.outcome,
+        l.task.reason,
+        l.language,
+        l.objection,
+        l.note,
+        l.budget,
+        l.fit,
+      ]
         .join(" ")
         .toLowerCase()
         .includes(search.toLowerCase()),
@@ -459,7 +500,7 @@ export default function Home() {
                   </button>
                 ))}
                 {!today.length && (
-                  <div className="empty">No calls scheduled today</div>
+                  <div className="empty">No follow-ups today</div>
                 )}
               </div>
               <button
@@ -484,6 +525,19 @@ export default function Home() {
           l={active}
           close={() => select("")}
           preview={preview}
+          savePersona={async (persona, updated) => {
+            update(
+              preview
+                ? rows.map((l) => (l.id === active.id ? { ...l, persona } : l))
+                : await api(mode, {
+                    kind: "persona",
+                    id: active.id,
+                    updated,
+                    persona,
+                  }),
+            );
+            say("Persona saved");
+          }}
           save={async (task) => {
             update(
               preview
@@ -507,7 +561,7 @@ export default function Home() {
           if (!preview && sync === "Offline") enter("Demo");
         }}
       >
-        <DialogContent className="sm:max-w-[420px]">
+        <DialogContent className="sm:max-w-[460px] max-h-[92dvh] overflow-y-auto">
           <DialogTitle>
             {popup === "Add lead" ? popup : "Open " + popup}
           </DialogTitle>
@@ -536,7 +590,9 @@ export default function Home() {
                 return;
               }
               try {
+                const persona = readPersona(new FormData(e.currentTarget));
                 const lead: Lead = {
+                  persona,
                   id: phone,
                   phone,
                   name: values.name.trim(),
@@ -555,7 +611,12 @@ export default function Home() {
                 update(
                   preview
                     ? [lead, ...rows]
-                    : await api(mode, { kind: "create", ...values, phone }),
+                    : await api(mode, {
+                        kind: "create",
+                        ...values,
+                        phone,
+                        persona,
+                      }),
                 );
                 pop("");
                 navigate(1);
@@ -566,28 +627,35 @@ export default function Home() {
             }}
           >
             {popup === "Add lead" ? (
-              Object.entries({
-                name: "Buyer name",
-                phone: "Phone number",
-                location: "Preferred location",
-                config: "Configuration",
-                budget: "Budget",
-              }).map(([name, label], i) => (
-                <label key={name}>
-                  {label}
-                  <Input
-                    name={name}
-                    required={i < 2}
-                    maxLength={40}
-                    pattern={i === 0 ? ".*\\S.*" : undefined}
-                    placeholder={
-                      ["Full name", "+91", "Neighbourhood", "3 BHK", "₹1.2 Cr"][
-                        i
-                      ]
-                    }
-                  />
-                </label>
-              ))
+              <>
+                {Object.entries({
+                  name: "Buyer name",
+                  phone: "Phone number",
+                  location: "Preferred location",
+                  config: "Configuration",
+                  budget: "Budget",
+                }).map(([name, label], i) => (
+                  <label key={name}>
+                    {label}
+                    <Input
+                      name={name}
+                      required={i < 2}
+                      maxLength={40}
+                      pattern={i === 0 ? ".*\\S.*" : undefined}
+                      placeholder={
+                        [
+                          "Full name",
+                          "+91",
+                          "Neighbourhood",
+                          "3 BHK",
+                          "₹1.2 Cr",
+                        ][i]
+                      }
+                    />
+                  </label>
+                ))}
+                <PersonaFields />
+              </>
             ) : (
               <label>
                 Access code

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { store, space } from "@/lib/store";
-import { task, validDate, emptyTask, type Lead } from "@/lib/leads";
+import { persona, task, validDate, emptyTask, type Lead } from "@/lib/leads";
 import { z } from "zod";
 const err = (error: string, status = 400) =>
   NextResponse.json({ error }, { status });
@@ -23,7 +23,14 @@ export async function GET(req: NextRequest) {
 }
 const input = z.discriminatedUnion("kind", [
   z.object({
+    kind: z.literal("persona"),
+    id: z.string(),
+    updated: z.string(),
+    persona,
+  }),
+  z.object({
     kind: z.literal("create"),
+    persona: persona.optional(),
     name: z.string().trim().min(1).max(100),
     phone: z.string().regex(/^\+\d{8,15}$/),
     location: z.string().max(150),
@@ -67,6 +74,7 @@ export async function POST(req: NextRequest) {
         return "Phone number already exists";
       const { name, phone, location, config, budget } = change;
       list.unshift({
+        persona: change.persona,
         name,
         phone,
         id: phone,
@@ -87,6 +95,11 @@ export async function POST(req: NextRequest) {
       if (!lead || lead.updated !== change.updated)
         return "Lead has changed. Reopen it and try again.";
       if (lead.outcome === "Do not contact") return "This person opted out.";
+      if (change.kind === "persona") {
+        lead.persona = change.persona;
+        lead.updated = updated;
+        return "accepted";
+      }
       if (change.task.state === "Scheduled" && !validDate(change.task.due))
         return "Choose a valid date and time.";
       lead.task = change.task;

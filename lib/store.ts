@@ -63,3 +63,11 @@ export async function store(req: Request, change?: (rows: Lead[]) => string) {
   }
   throw Error("Write conflict");
 }
+
+export function authorized(req: Request) {
+  const secret =
+    space(req) === "sandbox"
+      ? process.env.SANDBOX_WEBHOOK_SECRET
+      : process.env.WEBHOOK_SECRET;
+  return !!secret && req.headers.get("x-webhook-secret") === secret;
+}

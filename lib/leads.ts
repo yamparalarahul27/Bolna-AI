@@ -6,7 +6,10 @@ const payload = z.object({
   user_number: z.string().nullish(),
   context_details: z
     .object({
-      recipient_data: z.object({ name: z.string().nullish() }).nullish(),
+      recipient_data: z
+        .object({ name: z.string().nullish() })
+        .passthrough()
+        .nullish(),
     })
     .nullish(),
   extracted_data: z.record(z.string(), z.unknown()).nullish(),
@@ -31,10 +34,66 @@ export type Call = {
   duration: number;
   recording?: string;
 };
+export function readiness(l: Pick<Lead, "outcome" | "fit" | "timeline">) {
+  const blocked = ["Do not contact", "Not interested", "Disqualified"].includes(
+    l.outcome,
+  );
+  const signals: [string, number][] = [];
+  if (!blocked) {
+    if (l.outcome === "Visit booked") signals.push(["Visit booked", 50]);
+    else if (l.outcome === "Callback requested")
+      signals.push(["Callback requested", 25]);
+    else if (l.outcome === "WhatsApp only")
+      signals.push(["WhatsApp requested", 10]);
+    if (l.fit === "Aligned") signals.push(["Budget aligned", 30]);
+    if (
+      /^(?:[1-3] months?|within 3 months|immediate(?:ly)?|this month|next month)$/i.test(
+        l.timeline.trim(),
+      )
+    )
+      signals.push(["Within 3 months", 20]);
+  }
+  return {
+    points: signals.reduce((sum, [, n]) => sum + n, 0),
+    signals,
+    blocked,
+  };
+}
+export const persona = z.object({
+  occupation: z.string().trim().min(1).max(80).optional(),
+  age: z.number().int().min(18).max(120).optional(),
+  gender: z.enum(["Male", "Female", "Non-binary", "Other"]).optional(),
+  voice: z.enum(["Male", "Female"]).optional(),
+});
+export type Persona = z.infer<typeof persona>;
+export function callContext(l: Lead) {
+  if (
+    !l.phone ||
+    [
+      "Do not contact",
+      "WhatsApp only",
+      "Not interested",
+      "Disqualified",
+    ].includes(l.outcome)
+  )
+    return null;
+  return {
+    recipient_phone_number: l.phone,
+    user_data: {
+      name: l.name === l.phone ? undefined : l.name,
+      age: l.persona?.age?.toString(),
+      gender: l.persona?.gender,
+      voice_preference: l.persona?.voice,
+      preferred_language: l.language || undefined,
+    },
+  };
+}
 export type Lead = {
+  persona?: Persona;
   id: string;
   name: string;
   phone: string;
+  sqft?: number;
   fit?: string;
   language?: string;
   note?: string;
@@ -107,7 +166,11 @@ export function ingest(rows: Lead[], body: unknown) {
   }
   flatten(e.extracted_data ?? {});
   const f = (key: string) => fields.get(tidy(key)) || "";
-  const phone = (e.user_number || "").replace(/[^+0-9]/g, "");
+  const digits = (e.user_number || "").replace(/[^0-9]/g, "");
+  const phone =
+    digits.length >= 7 && digits.length <= 15
+      ? (digits.length === 10 ? "+91" : "+") + digits
+      : "";
   const id = phone.length >= 7 ? phone : "call-" + e.id;
   const old = rows.find((l) => l.id === id);
   const now = new Date().toISOString();
@@ -149,7 +212,15 @@ export function ingest(rows: Lead[], body: unknown) {
     ["donotcontact", "dndoptout", "dnd", "optout"].includes(
       tidy(f("Call Outcome")),
     );
-  if (old && calls[0] !== call && !optOut) {
+  if (
+    old &&
+    !optOut &&
+    (calls[0] !== call ||
+      (["WhatsApp only", "Not interested", "Disqualified"].includes(
+        old.outcome,
+      ) &&
+        status !== "completed"))
+  ) {
     old.calls = calls;
     return "history";
   }
@@ -166,7 +237,7 @@ export function ingest(rows: Lead[], body: unknown) {
     validDate(due);
   const retry = status !== "completed";
   let next = old?.task || emptyTask;
-  if (closed) next = { ...emptyTask, state: "Cancelled" };
+  if (closed) next = { ...next, state: "Cancelled" };
   else if (booked) next = { ...emptyTask, state: "Completed" };
   else if (requested || (retry && next.state !== "Scheduled")) {
     next = {
@@ -188,7 +259,24 @@ export function ingest(rows: Lead[], body: unknown) {
     };
   } else if (!retry && /^no$/i.test(f("Follow-up Required")))
     next = { ...emptyTask, state: "Completed" };
+  const recipient = e.context_details?.recipient_data;
   const lead: Lead = {
+    persona: {
+      age:
+        old?.persona?.age ??
+        persona.shape.age.safeParse(Number(recipient?.age)).data,
+      gender:
+        old?.persona?.gender ??
+        persona.shape.gender.safeParse(recipient?.gender).data,
+      voice:
+        old?.persona?.voice ??
+        persona.shape.voice.safeParse(recipient?.voice_preference).data,
+      occupation:
+        old?.persona?.occupation ??
+        persona.shape.occupation.safeParse(
+          f("Occupation") || recipient?.occupation,
+        ).data,
+    },
     id,
     phone,
     name:
@@ -198,8 +286,13 @@ export function ingest(rows: Lead[], body: unknown) {
       phone ||
       "Web caller",
     fit: f("Budget_Fit").replaceAll("_", " ") || old?.fit,
-    language: f("Preferred_Language") || old?.language,
-    note: f("Next_Action_For_Human_Rep"),
+    language:
+      f("Preferred_Language") ||
+      old?.language ||
+      (typeof recipient?.preferred_language === "string"
+        ? recipient.preferred_language
+        : undefined),
+    note: f("Next_Action_For_Human_Rep") || (retry ? old?.note : ""),
     budget: f("Budget") || old?.budget || "",
     config:
       f("BHK_Preference").replaceAll("_", " ") ||

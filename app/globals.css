@@ -641,3 +641,15 @@ summary {
     max-width: 100%;
   }
 }
+
+@media (max-width: 1600px) {
+  table[data-view="Leads"] :is(td, th) {
+    padding-inline: 6px;
+  }
+  table[data-view="Leads"] :is(td, th):first-child {
+    padding-left: 16px;
+  }
+  table[data-view="Leads"] td:nth-child(9) {
+    max-width: 124px;
+  }
+}

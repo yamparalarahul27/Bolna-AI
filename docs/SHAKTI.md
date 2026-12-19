@@ -20,3 +20,10 @@ Use your own clone. Import the v1 agent ID from Aravindh. Turn on Copy webhook U
 | “I need to cancel my visit, call Friday instead.” | Record callback and preserve partial timing. Flag any prior visit for manual review. |
 
 Log execution ID, time, input, expected, observed and severity. Share the failing sentence with Aravindh for agent issues or Rahul for data issues. Never paste secrets or personal details into the log.
+
+## Persona and intent
+
+1. In Sandbox add a fictional lead with blank persona fields. Check the defaults and save an age, gender, occupation and a different agent voice. Reload and verify all four values. Check that age 17, 121 or a fraction cannot be saved.
+2. POST to [Sandbox persona](https://bolna-crm-rahul27.vercel.app/api/persona?workspace=sandbox) with the Sandbox header and the buyer's E.164 number in recipient_phone_number. Check the returned user_data. Occupation is excluded. Expect 401 on Master with the Sandbox header, 404 for unknown contacts, 403 for opt-outs and WhatsApp-only leads.
+3. Send the seven-field callback fixture for that number. Expect Warm and 55 intent points. Change age and occupation and verify both scores stay the same. Confirm a visit and a three-month timeline with aligned budget for 100 points.
+4. In Demo, open Leads and filter Recordings. Listen to the three simulated examples and check the transcripts. Do not dial sample numbers.

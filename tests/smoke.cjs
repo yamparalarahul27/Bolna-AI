@@ -1,6 +1,6 @@
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
-const sample = require("./sample.json");
+const sample = require("./lean.json");
 process.loadEnvFile(".env.local");
 (async () => {
   const browser = await chromium.launch();
@@ -24,6 +24,10 @@ process.loadEnvFile(".env.local");
     await page.goto(base);
     await page.getByText("Recent leads").waitFor();
     await page.getByText("Priya Sharma").first().click();
+    await page.locator("audio").evaluate(async (audio) => {
+      await audio.play();
+      audio.pause();
+    });
     await button("Reschedule").click();
     await page.locator("input[type=datetime-local]").fill("2026-12-26T18:30");
     await button("Save follow-up").click();
@@ -52,6 +56,7 @@ process.loadEnvFile(".env.local");
     assert.equal((await send("", event)).status(), 401);
     assert.equal((await page.request.get(base + "/api/crm")).status(), 401);
     const path = "?workspace=sandbox";
+    const start = Date.now();
     const response = await send(path, event);
     console.log(base, response.status());
     assert.equal((await response.json()).result, "accepted");
@@ -60,7 +65,24 @@ process.loadEnvFile(".env.local");
       .getByText(event.extracted_data.Budget, { exact: true })
       .first()
       .waitFor();
+    console.log("Webhook to row (ms)", Date.now() - start);
     await page.getByText("QA Callback").first().click();
+    await button("Edit persona").click();
+    await page.getByLabel("Age", { exact: true }).fill("41");
+    await page.getByLabel("Gender", { exact: true }).selectOption("Female");
+    await page.getByLabel("Occupation", { exact: true }).fill("Architect");
+    await button("Save persona").click();
+    await button("Edit persona").waitFor();
+    const lookup = (path) =>
+      page.request.post(base + "/api/persona" + path, {
+        headers: { "X-Webhook-Secret": process.env.SANDBOX_WEBHOOK_SECRET },
+        data: { recipient_phone_number: event.user_number },
+      });
+    assert.equal((await lookup("")).status(), 401);
+    const lookupData = await (await lookup(path)).json();
+    assert.equal(lookupData.user_data.age, "41");
+    assert.equal(lookupData.user_data.gender, "Female");
+    assert.equal(lookupData.user_data.occupation, undefined);
     await button("Reschedule").click();
     await page.locator("input[type=datetime-local]").fill("2026-12-22T14:30");
     await button("Save follow-up").click();

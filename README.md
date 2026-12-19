@@ -30,3 +30,9 @@ console.log(r.status,await r.text())'
 Small demo teams only. One private JSON object per workspace, conditional writes, no automatic retention cleanup. Before storing real customer history at scale, add per-user access, retention controls and transactional storage. Phone numbers link repeat calls within a workspace. Calls without a usable number use execution ID. Retry events never dial. Use fictional contacts for demos.
 
 Built with [shadcn/ui](https://github.com/shadcn-ui/ui) and [TanStack Table](https://github.com/TanStack/table).
+
+## Demo data and scoring
+
+120 fictional buyers include 108 homes drawn from the [Bengaluru House Price Data on Kaggle](https://www.kaggle.com/datasets/amitabhajoy/bengaluru-house-price-data). The historical property examples supply area, location, configuration and price. Contacts, occupations, buyer preferences and outcomes are simulated. Three scripted conversations use synthetic speech generated with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M). These are not customer calls or conversion data.
+
+Score shows the agent's Lead_Temperature. Intent is a separate heuristic, not a probability. A visit earns 50, a callback 25 or WhatsApp interest 10, mutually exclusive. Aligned budget adds 30 and an explicit near-term timeline adds 20. Closed leads have zero. Missing evidence earns no points. Demographic fields and occupation never enter this calculation. Use the buyer's requested channel and respect opt-outs.

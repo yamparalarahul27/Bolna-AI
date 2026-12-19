@@ -1,6 +1,8 @@
+import { readiness } from "@/lib/leads";
+import { PersonaCard } from "./persona";
 import { useState } from "react";
 import { Phone, CalendarClock, Check, Clock3 } from "lucide-react";
-import type { Lead, Task } from "@/lib/leads";
+import type { Lead, Task, Persona } from "@/lib/leads";
 import { pending } from "@/lib/demo";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -11,16 +13,19 @@ export function Detail({
   close,
   save,
   preview,
+  savePersona,
 }: {
   l: Lead;
   close: () => void;
   save: (task: Task) => Promise<void>;
   preview: boolean;
+  savePersona: (persona: Persona, updated: string) => Promise<void>;
 }) {
   const [edit, set] = useState(false),
     [error, warn] = useState(""),
     [busy, wait] = useState(false);
   const t = l.task;
+  const intent = readiness(l);
   async function send(next: Task) {
     wait(true);
     warn("");
@@ -143,10 +148,22 @@ export function Detail({
           {error && <p role="alert">{error}</p>}
         </section>
         {l.note && <p>{l.note}</p>}
+        <section>
+          <h3>
+            Buyer intent ·{" "}
+            {intent.blocked ? "Closed" : intent.points + " / 100"}
+          </h3>
+          <p className="text-sm text-muted-foreground mt-1">
+            {intent.signals.map(([label, n]) => label + " +" + n).join(" · ") ||
+              (intent.blocked ? l.outcome : "No confirmed signals")}
+          </p>
+        </section>
+        <PersonaCard lead={l} save={savePersona} />
         <h3>Buyer preferences</h3>
         <dl className="grid grid-cols-2 gap-4">
           {Object.entries({
             Budget: l.budget,
+            ...(l.sqft ? { Area: l.sqft + " ft²" } : {}),
             "Budget fit": l.fit,
             Language: l.language,
             Configuration: l.config,

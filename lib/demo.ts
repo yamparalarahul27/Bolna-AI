@@ -1,3 +1,5 @@
+import homes from "./properties.json";
+import scripts from "./dialogues.json";
 import type { Lead } from "./leads";
 export const ist = (when = Date.now()) =>
   new Date(when + 19800000).toISOString().slice(0, 16);
@@ -12,7 +14,7 @@ export function demo(): Lead[] {
       "Aarav Mehta",
       "Sarjapur Road",
       "3 BHK",
-      "1.45 Cr",
+      "1.65 Cr",
       "Hot",
       "Visit booked",
       "",
@@ -141,26 +143,139 @@ export function demo(): Lead[] {
       "",
     ],
   ];
+  const first =
+    "Aditi Akhil Tanvi Kavya Farhan Dev Pooja Rishi Simran Naveen Megha Deepak Nikhil Radhika Kiran Lavanya Sanjay Reena".split(
+      " ",
+    );
+  const last =
+    "Menon Khanna Shah Kumar Pillai Reddy Bansal Singh Desai Kulkarni".split(
+      " ",
+    );
+  for (const [i, h] of homes.entries()) {
+    const name =
+      first[i % first.length] +
+      " " +
+      last[(i + Math.floor(i / first.length)) % last.length];
+    const [score, outcome, time, action, reason] = [
+      ["Hot", "Visit booked", "", "", ""],
+      [
+        "Warm",
+        "Callback requested",
+        "15:30",
+        "Call back",
+        "Check home loan eligibility",
+      ],
+      ["Unknown", "No answer", "?", "Review retry", "No response"],
+      ["Warm", "WhatsApp only", "?", "Send WhatsApp", "Send the floor plan"],
+      ["Cold", "Not interested", "", "", ""],
+      ["Unknown", "Cancelled", "?", "Review retry", "Cancelled before answer"],
+      [
+        "Warm",
+        "Callback requested",
+        "11:30",
+        "Call back",
+        "Review commute to the office",
+      ],
+      ["Dead", "Disqualified", "", "", "Budget below range"],
+      ["Unknown", "Busy", "?", "Review retry", "Line busy"],
+      ["Hot", "Visit booked", "", "", ""],
+      ["Dead", "Do not contact", "", "", "Buyer opted out"],
+      [
+        "Warm",
+        "Callback requested",
+        "17:00",
+        "Call back",
+        "Confirm available units",
+      ],
+      ["Unknown", "No answer", "?", "Review retry", "No response"],
+    ][i % 13];
+    people.push([
+      name,
+      h.area,
+      h.bhk,
+      h.lakhs >= 100 ? (h.lakhs / 100).toFixed(2) + " Cr" : h.lakhs + " L",
+      score,
+      outcome,
+      time,
+      action,
+      reason,
+    ]);
+  }
   return people.map(
     (
       [name, location, config, cost, score, outcome, time, action, reason],
       i,
     ) => {
-      const phone = "+91000000" + String(3421 + 73 * i);
+      const phone = "+91000" + String(1233421 + 73 * i);
+      const home = homes[i - 12];
+      const missed = ["Busy", "Cancelled", "No answer"].includes(outcome);
+      const clip = scripts[i];
+      const objection =
+        i === 1
+          ? "Payment schedule"
+          : i === 2
+            ? "Commute"
+            : i === 3
+              ? "Over budget"
+              : i < 12 || missed || outcome === "Visit booked"
+                ? ""
+                : reason;
+
       const updated = new Date(
         Date.now() -
-          [2, 8, 16, 26, 43, 64, 120, 450, 1500, 3100, 4500, 7200][i] * 60000,
+          ([2, 8, 16, 26, 43, 64, 120, 240, 320, 450, 600, 725][i] ??
+            780 + (i - 12) * 75) *
+            60000,
       ).toISOString();
       const visit =
         outcome === "Visit booked" ? day((i % 3) + 1) + " 11:00 IST" : "";
       const due =
         time && time !== "?"
-          ? day(i === 9 ? -1 : i === 10 ? 1 : 0) + "T" + time
+          ? day(i >= 12 ? 1 + (i % 5) : i === 9 ? -1 : i === 10 ? 1 : 0) +
+            "T" +
+            time
           : "";
       return {
         id: phone,
+        persona: {
+          occupation: [
+            "Architect",
+            "Product manager",
+            "Teacher",
+            "Business owner",
+            "Engineer",
+            "Consultant",
+            "Designer",
+            "Accountant",
+            undefined,
+            "Doctor",
+            "Freelancer",
+          ][i % 11],
+          age: i % 7 === 6 ? undefined : 26 + ((i * 11) % 38),
+          gender:
+            i % 13 === 12
+              ? undefined
+              : (i < 12
+                    ? "MFMFMFMFMFMF"[i]
+                    : "FMFFMMFMFMFMMFMFMF"[(i - 12) % 18]) === "F"
+                ? ("Female" as const)
+                : ("Male" as const),
+          voice:
+            i % 5 === 1
+              ? ("Female" as const)
+              : i % 5 === 3
+                ? ("Male" as const)
+                : undefined,
+        },
         phone,
         name,
+        sqft: home?.sqft,
+        language: missed ? "" : i % 3 === 0 && i > 2 ? "Hinglish" : "English",
+        fit:
+          parseFloat(cost) * (cost.includes("Cr") ? 100 : 1) >=
+          (config === "2 BHK" ? 115 : 158)
+            ? "Aligned"
+            : "Below range",
         location,
         config,
         budget: "₹" + cost,
@@ -169,24 +284,35 @@ export function demo(): Lead[] {
         updated,
         visit,
         timeline: i % 2 ? "6 months" : "3 months",
-        objection: i === 1 ? "Payment schedule" : i === 3 ? "Over budget" : "",
+        objection,
         task: { due, action, reason, state: due ? "Scheduled" : "Unscheduled" },
         calls: [
           {
             id: "demo" + i,
             status:
-              outcome === "Busy"
-                ? "busy"
-                : outcome === "No answer"
-                  ? "no-answer"
-                  : "completed",
+              outcome === "Cancelled"
+                ? "canceled"
+                : outcome === "Busy"
+                  ? "busy"
+                  : outcome === "No answer"
+                    ? "no-answer"
+                    : "completed",
             summary:
               reason ||
               (visit
                 ? "Confirmed a visit for a " + config + " in " + location + "."
                 : "No further contact requested."),
-            transcript: "",
-            duration: time === "?" || outcome === "Busy" ? 0 : 86 + i * 4,
+            recording: clip ? "/audio/" + i + ".mp3" : undefined,
+            transcript: clip
+              ? clip
+                  .map((text, j) => (j % 2 ? name : "Ananya") + ": " + text)
+                  .join("\n")
+              : "",
+            duration: clip
+              ? [21, 20, 23][i]
+              : missed
+                ? 0
+                : 26 + ((i * 41) % 142),
             at: updated,
           },
         ],

@@ -23,3 +23,17 @@ The sandbox uses a different header and `?workspace=sandbox`. Verify both on imp
 With completed only, a phone that never connects may produce no webhook. To track those attempts too, additionally select busy, no-answer, canceled and failed. These create review tasks, never automatic redials.
 
 [Sample event](../tests/lean.json) · [Bolna settings](https://www.bolna.ai/docs/agent-setup/analytics-tab) · [Execution payload](https://www.bolna.ai/docs/api-reference/executions/get_execution)
+
+## Before an outbound call
+
+Use a trusted server to POST to `https://bolna-crm-rahul27.vercel.app/api/persona` with the same workspace header and JSON body below. For QA append `?workspace=sandbox`. Keep all secrets on the server.
+
+```json
+{"recipient_phone_number":"+910000000002"}
+```
+
+On HTTP 200, merge the returned `recipient_phone_number` and `user_data` with your agent ID and calling number in the [Bolna call request](https://www.bolna.ai/). Skip the call on any other response. A successful lookup supplies context only. Confirm calling permission separately. Demo numbers are fictional.
+
+Optional user_data keys are name, age, gender, voice_preference and preferred_language. Use neutral greetings and the buyer's stated preferences. Never guess titles, age, gender or income. Do not use demographic information or job titles for qualification. Voice preference is a hint for selecting a configured voice before dialing. It does not switch voices by itself. Occupation stays in the CRM. The lookup does not dial, schedule calls or change your webhook.
+
+The seven extractions stay the same. Optional free text Occupation and Timeline can capture explicitly stated details. Use Unknown if absent. The CRM displays Lead_Temperature as Score. Intent is calculated separately from outcome, budget fit and timeline.

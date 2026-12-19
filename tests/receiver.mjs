@@ -90,3 +90,33 @@ test("seven-field PRD, visit, WhatsApp and opt-out", () => {
   assert.equal(rows[0].task.state, "Cancelled");
   assert.equal(rows[0].outcome, "Do not contact");
 });
+import { readiness, persona, callContext } from "../lib/leads.ts";
+test("persona data survives callbacks, cannot change intent or opt-out", () => {
+  const rows = [];
+  ingest(rows, lean);
+  assert.equal(readiness(rows[0]).points, 55);
+  rows[0].persona = {
+    age: 59,
+    gender: "Male",
+    occupation: "Architect",
+    voice: "Female",
+  };
+  ingest(rows, { ...lean, id: "another" });
+  assert.equal(rows[0].persona.occupation, "Architect");
+  assert.equal(callContext(rows[0]).user_data.voice_preference, "Female");
+  assert.equal(readiness(rows[0]).points, 55);
+  assert.equal(
+    readiness({ ...rows[0], timeline: "3 months", outcome: "Visit booked" })
+      .points,
+    100,
+  );
+  for (const outcome of [
+    "WhatsApp only",
+    "Do not contact",
+    "Not interested",
+    "Disqualified",
+  ])
+    assert.equal(callContext({ ...rows[0], outcome }), null);
+  assert.equal(persona.safeParse({ age: 121 }).success, false);
+  assert.equal(persona.safeParse({}).success, true);
+});
